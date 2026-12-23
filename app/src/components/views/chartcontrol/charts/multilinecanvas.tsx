@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { formatDomain, formatDate, formatInt } from 'src/format';
 import { getSeriesKeys } from 'src/sql';
 import { D3Container } from './d3container';
@@ -22,6 +22,17 @@ import {
   brushX,
   zoom
 } from 'd3';
+
+// Split a series where the simulation environment changes, so no line joins a
+// design day to the run period.
+const splitByEnvironment = (series: any[]) => {
+  const runs: any[][] = [];
+  series.forEach((d, i) => {
+    if (i === 0 || d.environment !== series[i - 1].environment) runs.push([]);
+    runs[runs.length - 1].push(d);
+  });
+  return runs;
+};
 
 const MultilineCanvas = props => {
   const container = useRef(null);
@@ -47,6 +58,19 @@ const MultilineCanvas = props => {
   const { width, height } = props.plotdims;
 
   const seriesKeys = getSeriesKeys(units, files);
+
+  // The hover lookup bisects on time, so it needs sorted, unique times. A design
+  // day can share its date with the run period; the later row (the run period,
+  // which EnergyPlus simulates last) is the one the tooltip reports.
+  const hoverSeries = useMemo(
+    () =>
+      seriesArray.map((s: any[]) =>
+        [
+          ...new Map<number, any>(s.map(d => [d.time.getTime(), d])).values()
+        ].sort((a, b) => a.time - b.time)
+      ),
+    [seriesArray]
+  );
 
   const ytoppad = 0.05;
 
@@ -338,7 +362,7 @@ const MultilineCanvas = props => {
           }
 
           canvascontext.beginPath();
-          lineFunc(d);
+          splitByEnvironment(d).forEach(run => lineFunc(run));
           canvascontext.lineWidth = 2;
           canvascontext.strokeStyle = seriesConfig[i].color;
           canvascontext.stroke();
@@ -491,7 +515,7 @@ const MultilineCanvas = props => {
         }).left;
 
         let pointarray = [];
-        seriesArray.forEach((d, i) => {
+        hoverSeries.forEach((d, i) => {
           if (!d || d.length === 0) {
             select(markers.nodes()[i]).style('opacity', 0);
             return;
