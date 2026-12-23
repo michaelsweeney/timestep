@@ -2,6 +2,9 @@ import type { Engine } from '../engine/types';
 import { getSeriesIndex } from './getseriesindex';
 import { resolveUnit } from './conversions';
 
+const isDesignDay = (row: any): boolean =>
+  row.DayType === 'SummerDesignDay' || row.DayType === 'WinterDesignDay';
+
 export async function getSeries(engine: Engine, filetag: string) {
   const sqlfile = filetag.split(',')[0];
   const idx = filetag.split(',')[1];
@@ -23,7 +26,7 @@ export async function getSeries(engine: Engine, filetag: string) {
   const long_name_multi_si = series_obj.name_si_multi;
 
   const query_year =
-    "SELECT ReportData.Value, ReportData.TimeIndex, Time.Year, Time.SimulationDays, Time.Month, Time.Day, Time.Hour, Time.Minute, Time.Dst, Time.Interval, Time.DayType FROM 'ReportData' INNER JOIN Time ON ReportData.TimeIndex = Time.TimeIndex WHERE ReportData.ReportDataDictionaryIndex = " +
+    "SELECT ReportData.Value, ReportData.TimeIndex, Time.Year, Time.SimulationDays, Time.Month, Time.Day, Time.Hour, Time.Minute, Time.Dst, Time.Interval, Time.DayType, Time.EnvironmentPeriodIndex FROM 'ReportData' INNER JOIN Time ON ReportData.TimeIndex = Time.TimeIndex WHERE ReportData.ReportDataDictionaryIndex = " +
     idx;
   const query_noyear =
     "SELECT ReportData.Value, ReportData.TimeIndex, Time.Month, Time.Day, Time.SimulationDays, Time.Hour, Time.Minute, Time.Dst, Time.Interval, Time.DayType FROM 'ReportData' INNER JOIN Time ON ReportData.TimeIndex = Time.TimeIndex WHERE ReportData.ReportDataDictionaryIndex = " +
@@ -37,18 +40,19 @@ export async function getSeries(engine: Engine, filetag: string) {
     result = (await engine.allRows(sqlfile, query_noyear)) as any[];
   }
 
+  // Design days have no calendar year of their own: EnergyPlus writes 0, or a
+  // year unrelated to the run. Place them in the run period's year so the time
+  // axis covers only the simulation. With no year anywhere in the series, the
+  // current year stands in purely so Date construction succeeds.
+  const base_year: number = (
+    result.find(row => row.Year && !isDesignDay(row)) ??
+    result.find(row => row.Year) ?? { Year: new Date().getFullYear() }
+  ).Year;
+
   const data_array: any[] = [];
   result.forEach(row => {
     const data: any = {};
-    let year: number;
-    if (row.Year) {
-      year = row.Year;
-    } else {
-      // EnergyPlus SQL files don't always carry a Year column. The simulation
-      // year is arbitrary for non-actual-weather runs, so fall back to the
-      // current year purely so Date construction succeeds.
-      year = new Date().getFullYear();
-    }
+    const year: number = row.Year && !isDesignDay(row) ? row.Year : base_year;
     const time = new Date(
       year + '-' + row.Month + '-' + row.Day + ' ' + row.Hour + ':' + row.Minute
     );
@@ -71,6 +75,7 @@ export async function getSeries(engine: Engine, filetag: string) {
     data.month = row.Month;
     data.year = year;
     data.simulationday = row.SimulationDays;
+    data.environment = row.EnvironmentPeriodIndex;
     data.key = filetag;
 
     data_array.push(data);
