@@ -1,5 +1,20 @@
 # Changelog
 
+## 2.0.1 (2026-12-23)
+
+### Fixes
+
+- **Design days stay in the run period's year.** EnergyPlus writes year 0 for
+  design days, which Timestep read as the current year, stretching the time
+  axis across years with no data (#56). Line charts now break between design
+  days and the run, and heatmaps give design days their own columns.
+
+### Also new since 2.0.0
+
+- Split-pane layout, with hover and zoom linked across panes.
+- One interval selector and one units selector for all panes, in the top bar.
+- `yarn serve`: the same UI in a browser, backed by native SQLite.
+
 ## 2.0.0 (2026-06-12)
 
 First release of the 2.x line.
