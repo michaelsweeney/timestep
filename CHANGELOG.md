@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.0.1 (2026-12-23)
+
+### Fixes
+
+- **Design days stay in the run period's year.** EnergyPlus writes year 0 for
+  design days, which Timestep read as the current year, stretching the time
+  axis across years with no data (#56). Line charts now break between design
+  days and the run, and heatmaps give design days their own columns.
+
 ## 2.0.0 (2026-06-12)
 
 First release in six years — a full modernization of the 2020-era app.
