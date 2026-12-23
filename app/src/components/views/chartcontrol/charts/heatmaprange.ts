@@ -11,9 +11,11 @@
 //      day) gave every design day the same value — they stacked on one column.
 //
 // This derives the domain and column assignment from the distinct calendar
-// days actually present, in chronological order, so a 2-design-day run shows
-// two side-by-side columns that fill the plot, and an annual run is unchanged
-// (365 columns, one per day).
+// days actually present in each environment, so a 2-design-day run shows two
+// side-by-side columns that fill the plot, and an annual run is unchanged
+// (365 columns, one per day). Environments stay in simulation order: a design
+// day shares its date with a day of the run period, and must neither cover that
+// day nor sit among the run's days looking like one of them.
 
 const MONTHS: Record<number, string> = {
   1: 'Jan',
@@ -34,6 +36,7 @@ interface DayRow {
   year: number;
   month: number;
   day: number;
+  environment?: number; // absent on older outputs
 }
 
 export interface HeatmapTick {
@@ -44,11 +47,13 @@ export interface HeatmapTick {
 export interface HeatmapXConfig {
   numDays: number; // number of distinct calendar-day columns (>= 1)
   column: (d: DayRow) => number; // 0-based column index for a datum
-  ticks: HeatmapTick[]; // one tick per month present, chronological
+  ticks: HeatmapTick[]; // one tick per month present, in column order
 }
 
-// Sortable integer key for a calendar day (handles multi-year run periods).
-const dayKey = (d: DayRow) => d.year * 10000 + d.month * 100 + d.day;
+// Sortable integer key for a calendar day within its environment (handles
+// multi-year run periods).
+const dayKey = (d: DayRow) =>
+  (d.environment ?? 0) * 1e8 + d.year * 10000 + d.month * 100 + d.day;
 
 export function heatmapXConfig(series: DayRow[]): HeatmapXConfig {
   const seen = new Map<number, DayRow>();
