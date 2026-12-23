@@ -332,10 +332,28 @@ const MultilineCanvas = props => {
           }
 
           canvascontext.beginPath();
-          splitByEnvironment(d).forEach(run => lineFunc(run));
+          const runs = splitByEnvironment(d);
+          runs.forEach(run => lineFunc(run));
           canvascontext.lineWidth = 2;
           canvascontext.strokeStyle = seriesConfig[i].color;
           canvascontext.stroke();
+
+          // A design day at daily or monthly frequency is one point, which a
+          // line can't show.
+          canvascontext.fillStyle = seriesConfig[i].color;
+          runs
+            .filter(run => run.length === 1)
+            .forEach(([p]) => {
+              canvascontext.beginPath();
+              canvascontext.arc(
+                lineFunc.x()(p),
+                lineFunc.y()(p),
+                3,
+                0,
+                2 * Math.PI
+              );
+              canvascontext.fill();
+            });
         });
       }
 
