@@ -84,7 +84,7 @@ const LoadSession = props => {
     // handle error alert for non-sql files
     let errflag = false;
     files.forEach(f => {
-      if (f.split('.')[1] != 'tss') {
+      if (!/\.tss$/i.test(f)) {
         errflag = true;
       }
     });

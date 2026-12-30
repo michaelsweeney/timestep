@@ -16,7 +16,7 @@ const SaveSession = React.forwardRef<any, any>(({ closeMenu, ...item }, ref) => 
     const f = await window.api.dialog.saveFile(options);
     if (f.canceled || !f.filePath) return;
     let path = f.filePath;
-    if (path.split('.')[1] != 'tss') {
+    if (!/\.tss$/i.test(path)) {
       path = path + '.tss';
     }
     try {

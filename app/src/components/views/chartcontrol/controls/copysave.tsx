@@ -93,7 +93,7 @@ const CopySave = props => {
     const f = await window.api.dialog.saveFile(options);
     if (f.canceled || !f.filePath) return;
     let path = f.filePath;
-    if (path.split('.')[1] != 'csv') {
+    if (!/\.csv$/i.test(path)) {
       path = path + '.csv';
     }
     try {

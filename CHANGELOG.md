@@ -27,6 +27,8 @@
   longer loads forever.
 - A scatter needs both X and Y before it draws, and its color series can be
   removed.
+- Exports and sessions saved in a folder with a dot in its name no longer get
+  their extension twice.
 - Axis labels no longer run into each other in narrow panes.
 
 ## 2.0.1 (2026-12-23)
