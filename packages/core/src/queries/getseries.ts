@@ -72,6 +72,7 @@ export async function getSeries(engine: Engine, filetag: string) {
     data.day = row.Day;
     data.hour = row.Hour;
     data.minute = row.Minute;
+    data.interval = row.Interval; // minutes, ending at hour:minute
     data.month = row.Month;
     data.year = year;
     data.simulationday = row.SimulationDays;

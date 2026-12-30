@@ -28,7 +28,7 @@
 - A scatter needs both X and Y before it draws, and its color series can be
   removed.
 - A heatmap of 10-minute data shows every value at its own time. Before, it
-  showed one value an hour, up to an hour early.
+  showed one value an hour, up to an hour early. Daily values fill their day.
 - Heatmap colors match the color scale in narrow panes.
 - With two files loaded, scatter points and exported rows are matched by time.
   Before, times that did not line up became zeros, or stopped the export.

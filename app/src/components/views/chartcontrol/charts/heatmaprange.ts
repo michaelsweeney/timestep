@@ -85,21 +85,49 @@ export function heatmapXConfig(series: DayRow[]): HeatmapXConfig {
   return { numDays, column, ticks };
 }
 
-// The part of the day each row covers, in hours. EnergyPlus stamps a row with
-// the end of its interval, so it starts where the day's previous row ended, and
-// at most an hour earlier.
-export function heatmapSpans<T extends DayRow & { hour: number; minute: number }>(
-  series: T[]
-): Map<T, [number, number]> {
-  const spans = new Map<T, [number, number]>();
-  let day: number | null = null;
-  let previousEnd = 0;
-  series.forEach(d => {
-    if (dayKey(d) !== day) previousEnd = 0;
-    day = dayKey(d);
-    const end = d.hour + (d.minute || 0) / 60;
-    spans.set(d, [Math.max(previousEnd, end - 1), end]);
-    previousEnd = end;
+interface ValueRow extends DayRow {
+  hour: number;
+  minute: number;
+  interval?: number; // minutes
+}
+
+export interface HeatmapCell<T> {
+  row: T;
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+}
+
+// The whole pixels each row is painted on, in paint order: where days or
+// timesteps are thinner than a pixel, the last one shows. Whole, because a
+// part-covered pixel mixes with the background and leaves the color scale.
+export function heatmapCells<T extends ValueRow>(
+  rows: T[],
+  column: (d: DayRow) => number,
+  xScale: (day: number) => number,
+  yScale: (hour: number) => number
+): HeatmapCell<T>[] {
+  return rows.map(row => {
+    const end = row.hour + (row.minute || 0) / 60;
+    const start = Math.max(0, end - (row.interval || 60) / 60);
+    const left = Math.floor(xScale(column(row)));
+    const top = Math.floor(yScale(start));
+    return {
+      row,
+      left,
+      top,
+      right: Math.max(Math.floor(xScale(column(row) + 1)), left + 1),
+      bottom: Math.max(Math.floor(yScale(end)), top + 1)
+    };
   });
-  return spans;
+}
+
+// The row a person sees at a pixel, if any.
+export function cellAt<T>(cells: HeatmapCell<T>[], x: number, y: number) {
+  for (let i = cells.length - 1; i >= 0; i--) {
+    const c = cells[i];
+    if (x >= c.left && x < c.right && y >= c.top && y < c.bottom) return c;
+  }
+  return undefined;
 }

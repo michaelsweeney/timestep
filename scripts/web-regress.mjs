@@ -40,11 +40,14 @@ async function writeFixture(file, { sizing = true } = {}) {
       (3,1,'Sum','Facility','Zone',NULL,'${ZERO}','Hourly','','J'),
       (4,0,'Avg','System','HVAC','${COIL}','Cooling Coil Total Cooling Rate','Hourly','','W'),
       (5,1,'Sum','Facility','Zone',NULL,'${COOLING}','Daily','','J'),
-      (6,0,'Avg','System','Zone','PEAK','Half Past Ten','Zone Timestep','','C');`);
+      (6,0,'Avg','System','Zone','PEAK','Half Past Ten','Zone Timestep','','C'),
+      (7,0,'Avg','System','Zone','AFTERNOON','Reported From Noon','Zone Timestep','','C'),
+      (8,0,'Avg','System','Zone','STRIPES','Every Other Day','Hourly','','C');`);
   const values = {
     1: (doy, h) => 1e9 * (0.2 + 0.8 * Math.sin((doy / 365) * Math.PI) ** 2) * (h > 6 && h < 20 ? 1 : 0.3),
     2: (doy, h) => 6e8 * Math.cos((doy / 365) * Math.PI) ** 2 * (h < 9 ? 1 : 0.5),
     3: () => 0,
+    8: doy => doy % 2,
     4: (doy, h) => 5e4 * Math.sin((doy / 365) * Math.PI) * (h > 6 && h < 20 ? 1 : 0)
   };
   const time = db.prepare('INSERT INTO Time VALUES(?,?,?,?,?,0,0,?,?,?,?,?,0)');
@@ -55,7 +58,7 @@ async function writeFixture(file, { sizing = true } = {}) {
     const md = [date.getMonth() + 1, date.getDate()];
     for (let h = 1; h <= 24; h++) {
       time.run([++t, year, ...md, h, 60, 1, sim, type, env]);
-      for (const id of [1, 2, 3, 4]) data.run([t, id, values[id](doy, h)]);
+      for (const id of [1, 2, 3, 4, 8]) data.run([t, id, values[id](doy, h)]);
     }
     time.run([++t, year, ...md, 24, 1440, 2, sim, type, env]);
     data.run([t, 5, 24 * values[1](doy, 12)]);
@@ -72,6 +75,7 @@ async function writeFixture(file, { sizing = true } = {}) {
       time.run([++t, 2017, 3, d, Math.floor(end / 60), 10, -1, 59 + d, 'Monday', 3]);
       db.run('UPDATE Time SET Minute = ? WHERE TimeIndex = ?', [end % 60, t]);
       data.run([t, 6, end === 630 ? 1 : 0]);
+      if (end > 720) data.run([t, 7, 1]);
     }
   db.run('COMMIT');
   fs.writeFileSync(file, Buffer.from(db.export()));
@@ -452,6 +456,49 @@ const CASES = {
     await d.page.waitForTimeout(150);
     const tip = await d.page.locator('.tooltip').first().innerText();
     assert(/10:30/.test(tip), `hover at 10:25 reads ${tip}`);
+  },
+
+  'heatmap: a daily value fills its day, and a gap has no value': async d => {
+    const at = async hour => {
+      const box = await d.page.locator('.hover-rect').boundingBox();
+      await d.page.mouse.move(box.x + box.width / 2, box.y + (box.height * hour) / 24, { steps: 3 });
+      await d.page.waitForTimeout(150);
+      const tip = d.page.locator('.tooltip').first();
+      const shown = await tip.evaluate(el => getComputedStyle(el).opacity > 0);
+      return shown ? tip.innerText() : null;
+    };
+    await d.interval('Daily');
+    await d.chart('Heatmap');
+    await d.settled();
+    await d.pick(COOLING);
+    assert((await at(12)) && (await at(12)) === (await at(3)), 'noon and 3:00 of one day differ');
+    await d.interval('Zone Timestep');
+    await d.settled();
+    await d.pick('AFTERNOON');
+    assert(/Value: 1/.test(await at(18)), 'no value where there is data');
+    assert((await at(6)) === null, `a value where nothing was reported: ${await at(6)}`);
+  },
+
+  'heatmap: the hover reads the value of the color under it': async d => {
+    await d.page.setViewportSize({ width: 744, height: 1000 });
+    await d.chart('Heatmap');
+    await d.pick('STRIPES');
+    await d.page.getByRole('button', { name: /split chart/i }).click();
+    await d.settled();
+    const box = await d.page.locator('.hover-rect').first().boundingBox();
+    const bright = await d.page.evaluate(() => {
+      const c = document.querySelector('.canvas-svg-container canvas');
+      const px = c.getContext('2d').getImageData(0, 60, c.width, 1).data;
+      return [...Array(c.width).keys()].map(x => px[4 * x] > 200);
+    });
+    assert(bright.includes(true) && bright.includes(false), 'the stripes are not drawn');
+    // pixel 0 is under the axis line
+    for (let x = 1; x < bright.length; x++) {
+      await d.page.mouse.move(box.x + x + 0.5, box.y + 60.5);
+      const tip = await d.page.locator('.tooltip').first().innerText();
+      const [, value] = tip.match(/Value: (\S+)/) || [];
+      assert(Number(value) === Number(bright[x]), `pixel ${x} of ${bright.length} is ${bright[x] ? 1 : 0}, its hover reads "${tip}"`);
+    }
   },
 
   'heatmap: colors stay on the scale in a narrow pane': async d => {

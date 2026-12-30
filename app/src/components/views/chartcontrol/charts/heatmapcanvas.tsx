@@ -7,7 +7,7 @@ import colorscale from '../colorscaleindex';
 import { formatDate, formatDomain } from 'src/format';
 import { D3Container } from './d3container';
 import { heatmapdims } from './chartdimensions';
-import { heatmapSpans, heatmapXConfig } from './heatmaprange';
+import { cellAt, heatmapCells, heatmapXConfig } from './heatmaprange';
 import { fitText, thinLabels } from './labels';
 import { NoSelectionContainer } from './noselectioncontainer';
 import { getSeriesKeys } from 'src/sql';
@@ -87,9 +87,6 @@ const HeatmapCanvas = props => {
 
     const { numDays, column, ticks: xticks } = heatmapXConfig(series);
 
-    const rectwidth = plotwidth / numDays;
-    const spans = heatmapSpans<any>(series);
-
     const xScale = scaleLinear()
       .domain([0, numDays])
       .range([0, plotwidth]);
@@ -97,6 +94,8 @@ const HeatmapCanvas = props => {
     const yScale = scaleLinear()
       .domain([0, 24])
       .range([0, plotheight]);
+
+    const cells = heatmapCells<any>(series, column, xScale, yScale);
 
     const colorScale = createColorScale();
 
@@ -173,16 +172,8 @@ const HeatmapCanvas = props => {
 
       context.clearRect(0, 0, plotwidth, plotheight);
 
-      series.forEach(d => {
-        // whole pixels: a part-covered one mixes with the background, and then
-        // its color is not on the scale
-        const [start, end] = spans.get(d)!;
-        const left = Math.floor(xScale(column(d)));
-        const right = Math.ceil(xScale(column(d) + 1));
-        const top = Math.round(yScale(start));
-        const bottom = Math.max(Math.round(yScale(end)), top + 1);
-
-        context.fillStyle = colorFunc(colorScale(d[valkey]));
+      cells.forEach(({ row, left, top, right, bottom }) => {
+        context.fillStyle = colorFunc(colorScale(row[valkey]));
         context.fillRect(left, top, right - left, bottom - top);
       });
 
@@ -299,39 +290,17 @@ const HeatmapCanvas = props => {
         .attr('class', 'tooltip')
         .style('opacity', 0);
 
-      function distanceBetween(p1, p2) {
-        let [x1, y1] = p1;
-        let [x2, y2] = p2;
-        let d = Math.sqrt((x2 - x1) ** 2 + (y2 - y1) ** 2);
-        return d;
-      }
-
-      function getClosestPoint(point, array) {
-        let distances = [];
-        array.forEach((d, i) => {
-          const [start, end] = spans.get(d)!;
-          let x = xScale(column(d) + 0.5);
-          let y = yScale((start + end) / 2);
-          let dist = distanceBetween(point, [x, y]);
-          distances.push(dist);
-        });
-        let mindistance = Math.min(...distances);
-        let idx = distances.indexOf(mindistance);
-        return array[idx];
-      }
-
-      function highlightCell(d) {
-        let x = xScale(column(d));
-        let cx = x + rectwidth / 2;
+      function highlightCell({ left, top, right, bottom }) {
+        let cx = (left + right) / 2;
         cellDayline
           .attr('x1', cx)
           .attr('x2', cx)
           .style('opacity', 1);
         cellHighlight
-          .attr('x', x)
-          .attr('y', yScale(spans.get(d)![0]))
-          .attr('width', rectwidth)
-          .attr('height', yScale(spans.get(d)![1]) - yScale(spans.get(d)![0]))
+          .attr('x', left)
+          .attr('y', top)
+          .attr('width', right - left)
+          .attr('height', bottom - top)
           .style('opacity', 1);
       }
 
@@ -343,13 +312,13 @@ const HeatmapCanvas = props => {
       function findNearestByTime(t) {
         let best = null;
         let bestDelta = Infinity;
-        for (let i = 0; i < series.length; i++) {
-          let delta = Math.abs(series[i].time.getTime() - t);
+        cells.forEach(cell => {
+          let delta = Math.abs(cell.row.time.getTime() - t);
           if (delta < bestDelta) {
             bestDelta = delta;
-            best = series[i];
+            best = cell;
           }
-        }
+        });
         return best;
       }
 
@@ -357,29 +326,25 @@ const HeatmapCanvas = props => {
       // another pane (no local mouse event, so no tooltip). Returns the cell's
       // time.
       function drawCursorAtTime(time, withTooltip) {
-        let d = findNearestByTime(time.getTime());
-        if (!d) {
+        let cell = findNearestByTime(time.getTime());
+        if (!cell) {
           hideCell();
           return null;
         }
-        highlightCell(d);
-        return d.time;
+        highlightCell(cell);
+        return cell.row.time;
       }
 
       function handleMousemove(d) {
+        let bbox = event.target.getBoundingClientRect();
+        let cell = cellAt(cells, event.pageX - bbox.left, event.pageY - bbox.top);
+        if (!cell) {
+          handleMouseout();
+          return;
+        }
+        let closest = cell.row;
         tooltipdiv.style('opacity', 0.85);
-        let target = event.target;
-        let bbox = target.getBoundingClientRect();
-
-        let mouseRangeX = (event.pageX - bbox.left) / bbox.width;
-        let mouseRangeY = (event.pageY - bbox.top) / bbox.height;
-
-        let closest = getClosestPoint(
-          [mouseRangeX * bbox.width, mouseRangeY * bbox.height],
-          series
-        );
-
-        highlightCell(closest);
+        highlightCell(cell);
 
         // broadcast to linked panes (deduped to one dispatch per cell)
         if (onHoverMove) {
