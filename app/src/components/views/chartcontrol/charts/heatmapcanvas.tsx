@@ -147,7 +147,6 @@ const HeatmapCanvas = props => {
         .attr('transform', `translate(${margins.l}, ${margins.t})`)
         .style('opacity', 0)
         .on('mouseout', handleMouseout)
-        .on('mouseover', handleMouseover)
         .on('mousemove', handleMousemove);
 
       // accent outline over the hovered cell — driven by local hover and by a
@@ -405,9 +404,6 @@ const HeatmapCanvas = props => {
             }</div>
           `;
           });
-      }
-      function handleMouseover() {
-        tooltipdiv.style('opacity', 0.85);
       }
       function handleMouseout() {
         tooltipdiv.style('opacity', 0);
