@@ -56,7 +56,7 @@ const useStyles = makeStyles(
       fontFamily: 'var(--sans)',
       fontWeight: 500,
       fontSize: 14,
-      lineHeight: 1,
+      lineHeight: '24px',
       height: 26,
       padding: '0 22px 0 8px',
       // chevron drawn with a background gradient so we don't ship an icon

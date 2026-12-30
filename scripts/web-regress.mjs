@@ -24,7 +24,8 @@ const HEATING = 'Heating:Electricity';
 const ZERO = 'Zero:Electricity';
 
 // A year of hourly data with two sizing days in front, as EnergyPlus writes it.
-async function writeFixture(file) {
+// A second file can leave the sizing days out, so its rows sit at other places.
+async function writeFixture(file, { sizing = true } = {}) {
   const SQL = await require_('sql.js')();
   const db = new SQL.Database();
   db.run(`
@@ -59,8 +60,10 @@ async function writeFixture(file) {
     data.run([t, 5, 24 * values[1](doy, 12)]);
   };
   db.run('BEGIN');
-  day(0, new Date(2017, 0, 21), 'WinterDesignDay', 1, 1);
-  day(0, new Date(2017, 7, 21), 'SummerDesignDay', 2, 1);
+  if (sizing) {
+    day(0, new Date(2017, 0, 21), 'WinterDesignDay', 1, 1);
+    day(0, new Date(2017, 7, 21), 'SummerDesignDay', 2, 1);
+  }
   for (let i = 0; i < 365; i++) day(2017, new Date(2017, 0, 1 + i), 'Monday', 3, i + 1);
   db.run('COMMIT');
   fs.writeFileSync(file, Buffer.from(db.export()));
@@ -128,6 +131,26 @@ const driver = page => {
         for (let i = 3; i < px.length; i += 4) if (px[i] > 0) n++;
         return n;
       }),
+    load: async files => {
+      await page.getByRole('button', { name: /files/i }).click();
+      const [chooser] = await Promise.all([
+        page.waitForEvent('filechooser'),
+        page.getByRole('menuitem', { name: /load files/i }).click()
+      ]);
+      await chooser.setFiles(files);
+      await page.getByText(/^loaded files$/i).waitFor();
+      await page.keyboard.press('Escape');
+      await page.getByText(/^loaded files$/i).waitFor({ state: 'hidden' });
+    },
+    // hold back every series read, as a large file does
+    slow: ms =>
+      page.evaluate(ms => {
+        const read = window.api.db.allRows;
+        window.api.db.allRows = async (file, sql) => {
+          if (/ReportData\.Value/.test(sql)) await new Promise(r => setTimeout(r, ms));
+          return read(file, sql);
+        };
+      }, ms),
     text: () => page.locator('body').innerText(),
     svgText: () => page.locator('svg text').allTextContents()
   };
@@ -403,6 +426,72 @@ const CASES = {
     assert(close.x + close.width <= moved.x, 'the close button is past the divider');
   },
 
+  'slow load: changing Heatmap to Histogram meanwhile still draws it': async d => {
+    await d.chart('Heatmap');
+    await d.slow(700);
+    await d.pick(COOLING);
+    await d.chart('Histogram');
+    await d.page.waitForTimeout(900);
+    await d.settled();
+    const ticks = await d.page.locator('svg .tick text').allTextContents();
+    assert(ticks.some(t => /^[1-9].*[MG]$/.test(t)), `histogram axis: ${ticks}`);
+  },
+
+  'slow load: Split chart waits, and closing the pane is not an error': async d => {
+    await d.pick(COOLING);
+    const split = d.page.getByRole('button', { name: /split chart/i });
+    await split.click();
+    await d.settled();
+    await d.slow(700);
+    const input = d.page.locator('[role=combobox] input:visible').nth(1);
+    await input.click();
+    await input.fill(HEATING);
+    await d.page.locator('[role=option]').first().click();
+    await d.page.getByTitle('Close pane').last().click();
+    await d.page.waitForTimeout(900);
+    await d.pick(HEATING);
+    await d.page.waitForTimeout(100);
+    await d.page.locator('[role=combobox] input:visible').first().click();
+    await d.page.locator('[role=option]').last().click();
+    assert(await split.isDisabled(), 'a pane can be copied before its data is there');
+    await d.page.keyboard.press('Escape');
+    await d.page.waitForTimeout(900);
+    assert(await split.isEnabled(), 'Split chart stays off after loading');
+  },
+
+  'two files: a scatter pairs values by time and invents none': async d => {
+    await d.load([sql, other]);
+    await d.chart('Scatter');
+    await d.pick(`eplusout, ${COOLING}`);
+    await d.pick(`other, ${COOLING}`, 1);
+    const box = await d.page.locator('.brush .overlay').boundingBox();
+    for (const at of [0.3, 0.5, 0.8]) {
+      await d.page.mouse.move(box.x + box.width * at, box.y + box.height * (1 - at));
+      await d.page.waitForTimeout(150);
+      const tip = await d.page.locator('.tooltip').first().innerText();
+      const [x, y] = ['X', 'Y'].map(axis => tip.match(new RegExp(`${axis}: (\\S+)`))[1]);
+      assert(x === y, `the same model in both files gives X ${x}, Y ${y}`);
+    }
+  },
+
+  'two files: export lines the rows up by time': async d => {
+    await d.load([sql, other]);
+    await d.chart('Multiline');
+    await d.pick(`eplusout, ${COOLING}`);
+    await d.pick(`other, ${COOLING}`);
+    await d.tab('Export');
+    const [file] = await Promise.all([
+      d.page.waitForEvent('download'),
+      d.page.locator('[data-export]').nth(1).click()
+    ]);
+    const lines = fs.readFileSync(await file.path(), 'utf8').trim().split('\n').map(l => l.split(','));
+    assert(lines.length === 1 + 48 + 8760, `${lines.length} lines`);
+    assert(lines.every(l => l.length === 3), 'a row has too many or too few columns');
+    const [sizing, run] = [lines.slice(1, 49), lines.slice(49)];
+    assert(sizing.every(l => l[1] !== '' && l[2] === ''), 'sizing days: not blank for the file without them');
+    assert(run.every(l => l[1] === l[2]), 'the run: same time, different values');
+  },
+
   'session: a saved session comes back, twice': async d => {
     await d.chart('Scatter');
     await d.pick(COOLING);
@@ -440,7 +529,8 @@ if (!fs.existsSync(path.join(WEB_DIR, 'index.html'))) {
   process.exit(2);
 }
 const sql = path.join(TMP, 'eplusout.sql');
-await writeFixture(sql);
+const other = path.join(TMP, 'other.sql');
+await Promise.all([writeFixture(sql), writeFixture(other, { sizing: false })]);
 const server = await serve();
 const browser = await chromium.launch({ executablePath: findChrome() });
 const only = process.argv[2];
@@ -456,17 +546,10 @@ async function runCase(name, run) {
   let problem;
   try {
     await page.goto(`http://127.0.0.1:${server.address().port}/`);
-    await page.getByRole('button', { name: /files/i }).click();
-    const [chooser] = await Promise.all([
-      page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: /load files/i }).click()
-    ]);
-    await chooser.setFiles(sql);
-    await page.getByText(/^loaded files$/i).waitFor();
-    await page.keyboard.press('Escape');
-    await page.getByText(/^loaded files$/i).waitFor({ state: 'hidden' });
+    const d = driver(page);
+    await d.load(sql);
     await page.locator('select[title="Chart type"]').selectOption('Multiline');
-    await run(driver(page));
+    await run(d);
   } catch (e) {
     problem = String(e.message || e).split('\n').slice(0, 3).join(' ');
   }

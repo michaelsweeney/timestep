@@ -1,3 +1,4 @@
+import { alignSeries } from '../alignseries';
 import React, { useState, useEffect } from 'react';
 import { getSeriesKeys } from 'src/sql';
 
@@ -35,7 +36,9 @@ const CopySave = props => {
     const stateCopy = store.getState();
     const units = stateCopy.session.units;
     const files = stateCopy.session.files;
-    const array = Object.values(stateCopy.views[viewID].loadedObj);
+    const array = Object.values<any[]>(
+      stateCopy.views[viewID].loadedObj
+    ).filter(rows => rows.length > 0);
     const valkey = units == 'ip' ? 'value_ip' : 'value_si';
     const ismulti = files.length > 1 ? true : false;
     const titlekey = getSeriesKeys(units, files).name;
@@ -122,17 +125,15 @@ const CopySave = props => {
 
     objarray.forEach(arr => {
       // push column names
-      formatarray[0].push(arr[0][titlekey]);
+      formatarray[0].push(arr[0][titlekey].replace(/,/g, '_'));
     });
 
-    // use time sequence from first series
-    if (objarray[0]) {
-      objarray[0].forEach((o, i) => {
-        let time = timeFormat(timeparsestr)(o['time']);
-        let vals = objarray.map(arr => arr[i][valkey]);
-        formatarray.push([time, ...vals]);
-      });
-    }
+    alignSeries<any>(objarray).forEach(({ time, rows }) => {
+      formatarray.push([
+        timeFormat(timeparsestr)(time),
+        ...rows.map(row => (row ? row[valkey] : ''))
+      ]);
+    });
     return formatarray;
   }
 
@@ -140,7 +141,7 @@ const CopySave = props => {
     const { titlekey, timeparsestr, valkey } = pullState(store);
     // single series, single file
     let formatarray = [
-      ['Time', objarray[0] ? objarray[0][titlekey].replace(',', '_') : '']
+      ['Time', objarray[0] ? objarray[0][titlekey].replace(/,/g, '_') : '']
     ];
     objarray.forEach(d => {
       formatarray.push([timeFormat(timeparsestr)(d['time']), d[valkey]]);

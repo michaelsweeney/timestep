@@ -26,7 +26,9 @@ const StatisticsControl = props => {
   } = props.view;
 
   const optionArray = Object.keys(seriesOptions);
-  const seriesData = Object.values(loadedObj);
+  const seriesData = Object.values<any[]>(loadedObj).filter(
+    rows => rows.length > 0
+  );
 
   const { files, units, isLoadingFromFile } = props.session;
   const { paneDims, forcedTab, onForcedTabHandled } = props;

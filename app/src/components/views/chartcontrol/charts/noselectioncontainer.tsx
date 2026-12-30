@@ -35,7 +35,7 @@ const NoSelectionContainer = props => {
   return (
     <div className={classes.outer}>
       <div className={classes.inner}>
-        <div className={classes.title}>No data selected</div>
+        <div className={classes.title}>{props.title || 'No data selected'}</div>
 
         <div className={classes.maintext}>
           {props.hint || 'Select a series below to display a chart.'}

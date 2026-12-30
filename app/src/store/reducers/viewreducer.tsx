@@ -78,7 +78,23 @@ function isStillSelected({ selectedSeries: selected }, slot, series) {
   return selected === slot;
 }
 
+// The keys belong to one interval, so nothing picked before still applies.
+const withInterval = (view, timestepType) =>
+  view.timestepType === timestepType
+    ? view
+    : {
+        ...view,
+        timestepType,
+        seriesOptions: [],
+        selectedSeries: [],
+        selectedSeriesLabel: null,
+        loadedObj: {}
+      };
+
 export default function viewReducer(state = initialState, action) {
+  // a series can finish loading after its pane was closed
+  if (action.viewID !== undefined && !state[action.viewID]) return state;
+
   switch (action.type) {
     case 'ADD_VIEW': {
       // A seed clones a source pane (same chart type, interval, selection and
@@ -152,16 +168,13 @@ export default function viewReducer(state = initialState, action) {
     case 'CHANGE_TIMESTEP_TYPE':
       return {
         ...state,
-        [action.viewID]: {
-          ...state[action.viewID],
-          timestepType: action.payload
-        }
+        [action.viewID]: withInterval(state[action.viewID], action.payload)
       };
     case 'SET_GLOBAL_INTERVAL':
       return Object.fromEntries(
         Object.entries(state).map(([id, view]) => [
           id,
-          { ...view, timestepType: action.payload }
+          withInterval(view, action.payload)
         ])
       );
 

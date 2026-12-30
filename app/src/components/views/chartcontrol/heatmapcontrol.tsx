@@ -91,11 +91,6 @@ const HeatmapControl = props => {
       props.actions.changeLoadedArray({ [key]: d }, viewID);
       props.actions.removeKeyFromQueue(key, viewID);
       props.actions.setLoadingFromFile(false);
-      let [min, max] = getMaxMin(d);
-      setMinRange(min);
-      setMaxRange(max);
-      setMinData(min);
-      setMaxData(max);
     });
   };
 
@@ -124,12 +119,12 @@ const HeatmapControl = props => {
   }, [isLoadingFromFile]);
 
   useEffect(() => {
-    let [min, max] = getMaxMin(seriesData);
+    let [min, max] = seriesData.length ? getMaxMin(seriesData) : [0, 1];
     setMinRange(min);
     setMaxRange(max);
     setMinData(min);
     setMaxData(max);
-  }, [units]);
+  }, [loadedObj, units]);
 
   const handleRangeChange = v => {
     setMinRange(v[0]);

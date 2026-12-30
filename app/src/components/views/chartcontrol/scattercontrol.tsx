@@ -117,22 +117,27 @@ const ScatterControl = props => {
     return [min, max];
   };
 
+  const getRange = series => (series.length ? getMaxMin(series) : [0, 1]);
+
   useEffect(() => {
-    let [xmin, xmax] =
-      xSeriesData.length != 0 ? getMaxMin(xSeriesData) : [0, 1];
-    let [ymin, ymax] =
-      ySeriesData.length != 0 ? getMaxMin(ySeriesData) : [0, 1];
-    let [zmin, zmax] =
-      zSeriesData.length != 0 ? getMaxMin(zSeriesData) : [0, 1];
-    setXMinRange(xmin);
-    setXMaxRange(xmax);
-    setYMinRange(ymin);
-    setYMaxRange(ymax);
-    setZMinRange(zmin);
-    setZMaxRange(zmax);
-    setZMinData(zmin);
-    setZMaxData(zmax);
-  }, [units]);
+    const [min, max] = getRange(xSeriesData);
+    setXMinRange(min);
+    setXMaxRange(max);
+  }, [loadedObj.X, units]);
+
+  useEffect(() => {
+    const [min, max] = getRange(ySeriesData);
+    setYMinRange(min);
+    setYMaxRange(max);
+  }, [loadedObj.Y, units]);
+
+  useEffect(() => {
+    const [min, max] = getRange(zSeriesData);
+    setZMinRange(min);
+    setZMaxRange(max);
+    setZMinData(min);
+    setZMaxData(max);
+  }, [loadedObj.Z, units]);
 
   const seriesLoad = (key, label, viewID, dimension) => {
     const dim = dimension.toUpperCase();
@@ -161,22 +166,6 @@ const ScatterControl = props => {
       props.actions.addToLoadedArray(dim, d, viewID);
       props.actions.removeKeyFromQueue(dim, viewID);
       props.actions.setLoadingFromFile(false);
-      let [min, max] = getMaxMin(d);
-
-      if (dim == 'X') {
-        setXMinRange(min);
-        setXMaxRange(max);
-      }
-      if (dim == 'Y') {
-        setYMinRange(min);
-        setYMaxRange(max);
-      }
-      if (dim == 'Z') {
-        setZMinRange(min);
-        setZMaxRange(max);
-        setZMinData(min);
-        setZMaxData(max);
-      }
     });
   };
 

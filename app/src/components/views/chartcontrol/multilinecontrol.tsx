@@ -47,7 +47,10 @@ const MultilineControl = props => {
   // fresh array every render retriggers the chart's build effect — and a hover
   // dispatch (linked crosshair) would rebuild the chart mid-hover, wiping the
   // cursor the source pane just drew.
-  const seriesData = useMemo(() => Object.values(loadedObj), [loadedObj]);
+  const seriesData = useMemo(
+    () => Object.values<any[]>(loadedObj).filter(rows => rows.length > 0),
+    [loadedObj]
+  );
 
   const [colorScheme, setColorScheme] = useState('schemeTableau10');
   const [seriesConfig, setSeriesConfig] = useState<any[]>([]);

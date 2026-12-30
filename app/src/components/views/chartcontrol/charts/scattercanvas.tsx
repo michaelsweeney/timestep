@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 
 import {
   scaleLinear,
@@ -18,6 +18,7 @@ import { D3Container } from './d3container';
 import { scatterdims } from './chartdimensions';
 import { fitText, thinLabels } from './labels';
 import { NoSelectionContainer } from './noselectioncontainer';
+import { alignSeries } from '../alignseries';
 import { token } from './themetokens';
 
 const ScatterCanvas = props => {
@@ -43,6 +44,20 @@ const ScatterCanvas = props => {
   const { width, height } = props.plotdims;
 
   const valkey = units == 'ip' ? 'value_ip' : 'value_si';
+
+  // a point needs both an X and a Y at the same time
+  const dataArr = useMemo(
+    () =>
+      alignSeries<any>([xseries, yseries, zseries])
+        .filter(({ rows: [x, y] }) => x && y)
+        .map(({ time, rows: [x, y, z] }) => ({
+          x: x[valkey],
+          y: y[valkey],
+          z: z ? z[valkey] : '',
+          time
+        })),
+    [xseries, yseries, zseries, valkey]
+  );
   const unitkey = units == 'ip' ? 'units_ip' : 'units_si';
 
   const seriesKeys = getSeriesKeys(units, files);
@@ -196,47 +211,6 @@ const ScatterCanvas = props => {
 
       /* SCALES */
 
-      /* HANDLE DATA */
-
-      // create data object with x, y, z, time
-
-      const createDataArray = (xseries, yseries, zseries) => {
-        const dataArr = [];
-
-        xseries.forEach((d, i) => {
-          let time = d.time;
-          let xval = d[valkey];
-          let yval = '';
-          let zval = '';
-
-          if (yseries.length >= i) {
-            if (typeof yseries[i] == 'object') {
-              if (yseries[i].time.getTime() == time.getTime()) {
-                yval = yseries[i][valkey];
-              }
-            }
-          }
-
-          if (zseries.length >= i) {
-            if (typeof zseries[i] == 'object') {
-              if (zseries[i].time.getTime() == time.getTime()) {
-                zval = zseries[i][valkey];
-              }
-            }
-          }
-
-          dataArr.push({
-            x: xval,
-            y: yval,
-            z: zval,
-            time: time
-          });
-        });
-
-        return dataArr;
-      };
-
-      const dataArr = createDataArray(xseries, yseries, zseries);
 
       // draw context
 
@@ -594,6 +568,14 @@ const ScatterCanvas = props => {
         hint={`Select ${
           missing.length == 2 ? 'an X and a Y' : `${missing[0] == 'X' ? 'an' : 'a'} ${missing[0]}`
         } series below to display a chart.`}
+      />
+    );
+  } else if (dataArr.length == 0) {
+    return (
+      <NoSelectionContainer
+        plotdims={props.plotdims}
+        title="Nothing to compare"
+        hint="These two series have no times in common."
       />
     );
   } else {

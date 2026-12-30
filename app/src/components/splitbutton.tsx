@@ -9,6 +9,9 @@ import { connect } from 'src/store';
 // pane. Capped at MAX_PANES — the button disables once the cap is reached.
 const MAX_PANES = 2;
 
+// Never reused, so a late load for a closed pane can't land in a new one.
+let lastViewID = 0;
+
 const useStyles = makeStyles(
   {
     btn: {
@@ -47,11 +50,14 @@ const SplitButton = props => {
   const { viewIDs, activeView, files } = props;
   const noFiles = !files || files.length === 0;
   const atCap = viewIDs.length >= MAX_PANES;
-  const disabled = noFiles || atCap;
+  // a copy made now would show the selection without its data
+  const loading = !!activeView && activeView.isLoading;
+  const disabled = noFiles || atCap || loading;
 
   const handleSplit = () => {
     if (disabled) return;
-    const nextViewID = Math.max(...viewIDs) + 1;
+    const nextViewID = Math.max(lastViewID, ...viewIDs) + 1;
+    lastViewID = nextViewID;
     const seed = activeView
       ? {
           chartType: activeView.chartType,
@@ -77,6 +83,8 @@ const SplitButton = props => {
           ? 'Load a file to split into a second chart'
           : atCap
           ? `Limited to ${MAX_PANES} panes`
+          : loading
+          ? 'Loading the chart'
           : 'Split into a second chart'
       }
     >

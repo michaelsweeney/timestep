@@ -27,6 +27,10 @@
   longer loads forever.
 - A scatter needs both X and Y before it draws, and its color series can be
   removed.
+- With two files loaded, scatter points and exported rows are matched by time.
+  Before, times that did not line up became zeros, or stopped the export.
+- Changing chart, splitting or closing a pane while a series loads no longer
+  leaves an empty chart, a wrong range or an error.
 - Exports and sessions saved in a folder with a dot in its name no longer get
   their extension twice.
 - Axis labels no longer run into each other in narrow panes.
