@@ -9,7 +9,7 @@ import { InputLabel, Checkbox } from '@material-ui/core';
 const useStyles = makeStyles(
   {
     root: {
-      paddingLeft: 25
+      padding: '0 25px'
     },
 
     checkboxcontainer: {

@@ -173,10 +173,12 @@ export function removeKeyFromQueue(key, viewID) {
   };
 }
 
-export function addToLoadedArray(key, array, viewID) {
+// key is the slot: the series key, or X / Y / Z in a scatter
+export function addToLoadedArray(key, array, viewID, seriesKey = key) {
   return {
     type: 'ADD_TO_LOADED_ARRAY',
     key: key,
+    seriesKey: seriesKey,
     payload: array,
     viewID: viewID
   };

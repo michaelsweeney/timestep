@@ -24,7 +24,7 @@ const useStyles = makeStyles((theme: Theme) =>
     },
     table: {
       boxShadow: 'none',
-      '& td, & th': { padding: '10px 8px' },
+      '& td, & th': { padding: '10px 8px', overflowWrap: 'anywhere' },
       '& td + td, & th + th': {
         whiteSpace: 'nowrap',
         textAlign: 'right',

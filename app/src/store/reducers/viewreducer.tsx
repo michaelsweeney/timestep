@@ -70,10 +70,10 @@ function keepSlots(loadedObj, keep) {
 }
 
 // A series can finish loading after it was deselected or replaced.
-function isStillSelected({ selectedSeries: selected }, slot, series) {
+function isStillSelected({ selectedSeries: selected }, slot, seriesKey) {
   if (Array.isArray(selected)) return selected.includes(slot);
   if (selected && typeof selected === 'object') {
-    return series.length === 0 || selected[slot] === series[0].key;
+    return selected[slot] === seriesKey;
   }
   return selected === slot;
 }
@@ -221,7 +221,8 @@ export default function viewReducer(state = initialState, action) {
         };
       } else {
         const q = { ...state[action.viewID].loadingQueue };
-        q[action.key] = action.key;
+        // counted: a scatter axis can be picked again before its first pick loads
+        q[action.key] = (q[action.key] || 0) + 1;
         return {
           ...state,
           [action.viewID]: {
@@ -234,7 +235,8 @@ export default function viewReducer(state = initialState, action) {
     }
     case 'REMOVE_KEY_FROM_QUEUE': {
       const q = { ...state[action.viewID].loadingQueue };
-      delete q[action.key];
+      if (q[action.key] > 1) q[action.key] -= 1;
+      else delete q[action.key];
       return {
         ...state,
         [action.viewID]: {
@@ -245,7 +247,7 @@ export default function viewReducer(state = initialState, action) {
       };
     }
     case 'ADD_TO_LOADED_ARRAY': {
-      if (!isStillSelected(state[action.viewID], action.key, action.payload)) {
+      if (!isStillSelected(state[action.viewID], action.key, action.seriesKey)) {
         return state;
       }
       const q = { ...state[action.viewID].loadedObj };
@@ -261,7 +263,7 @@ export default function viewReducer(state = initialState, action) {
 
     case 'CHANGE_LOADED_ARRAY': {
       const [slot] = Object.keys(action.payload);
-      if (slot && !isStillSelected(state[action.viewID], slot, [])) {
+      if (slot && !isStillSelected(state[action.viewID], slot, slot)) {
         return state;
       }
       return {

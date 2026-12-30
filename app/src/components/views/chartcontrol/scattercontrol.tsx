@@ -163,7 +163,7 @@ const ScatterControl = props => {
     }
     props.actions.addKeyToQueue(dim, viewID);
     getSeries(key).then(d => {
-      props.actions.addToLoadedArray(dim, d, viewID);
+      props.actions.addToLoadedArray(dim, d, viewID, key);
       props.actions.removeKeyFromQueue(dim, viewID);
       props.actions.setLoadingFromFile(false);
     });

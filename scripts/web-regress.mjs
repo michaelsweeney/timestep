@@ -459,6 +459,31 @@ const CASES = {
     assert(await split.isEnabled(), 'Split chart stays off after loading');
   },
 
+  'slow load: picking a scatter axis twice keeps the second pick': async d => {
+    await d.chart('Scatter');
+    await d.pick(HEATING, 1);
+    await d.page.evaluate(() => {
+      const read = window.api.db.allRows;
+      const waits = [500, 1500];
+      window.api.db.allRows = async (file, sql) => {
+        if (/ReportData\.Value/.test(sql)) await new Promise(r => setTimeout(r, waits.shift()));
+        return read(file, sql);
+      };
+    });
+    const x = d.page.locator('[role=combobox] input:visible').first();
+    for (const name of [COOLING, HEATING]) {
+      await x.click();
+      await x.fill(name);
+      await d.page.locator('[role=option]').first().click();
+    }
+    await d.page.waitForTimeout(900);
+    const split = d.page.getByRole('button', { name: /split chart/i });
+    assert(await split.isDisabled(), 'the first pick ends the wait for the second');
+    await d.page.waitForTimeout(900);
+    assert(await split.isEnabled(), 'still loading after both picks arrived');
+    assert((await d.painted()) > 0, 'the second pick is not drawn');
+  },
+
   'two files: a scatter pairs values by time and invents none': async d => {
     await d.load([sql, other]);
     await d.chart('Scatter');

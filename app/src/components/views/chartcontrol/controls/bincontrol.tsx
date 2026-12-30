@@ -11,10 +11,8 @@ import { InputLabel } from '@material-ui/core';
 const useStyles = makeStyles(
   {
     root: {
-      marginLeft: 30,
-      marginTop: 10,
-      marginBottom: 10,
-      width: 300
+      margin: '10px 30px',
+      maxWidth: 300
     }
   },
 
