@@ -16,15 +16,15 @@ const heatmapdims = {
 
 const histogramdims = {
   labelmargins: {
-    y: 40,
+    y: 65,
     x: 40,
     title: 20
   },
   margins: {
-    l: 75,
+    l: 90,
     t: 50,
     b: 50,
-    r: 75
+    r: 40
   }
 };
 
@@ -62,7 +62,7 @@ const multilinedims = {
   contextmargins: {
     l: 75,
     t: 0,
-    b: 20,
+    b: 28,
     r: 70
   }
 };

@@ -7,9 +7,8 @@ import ArrowDropDownIcon from '@material-ui/icons/ArrowDropDown';
 import ArrowDropUpIcon from '@material-ui/icons/ArrowDropUp';
 
 // Flat control strip. The MUI Tabs/Tab stay (they drive the tab callbacks) but
-// are restyled flat: no Material slider indicator, uppercase Roboto labels (the
-// original timestep tab style, not the technical mono), an accent underline +
-// accent text on the active tab.
+// are restyled flat: no Material slider indicator, an accent underline on the
+// active tab.
 const useStyles = makeStyles(
   {
     root: {
@@ -21,34 +20,32 @@ const useStyles = makeStyles(
       paddingTop: 6,
       height: props => (props.height ? props.height : 100),
       background: 'var(--panel)',
-      borderTop: '1px solid var(--hairline)'
+      borderTop: '1px solid var(--hairline)',
+      display: 'flex',
+      flexDirection: 'column'
     },
     tabs: {
-      display: 'inline-block',
+      minHeight: 0,
       // kill the Material sliding indicator; we draw our own underline per-tab
       '& .MuiTabs-indicator': { display: 'none' },
-      '& .MuiTabs-flexContainer': { gap: 4 }
+      '& .MuiTabs-flexContainer': { gap: '4px' }
     },
     header: {
       display: 'flex',
       alignItems: 'center',
-      whiteSpace: 'nowrap'
+      flex: 'none'
     },
     tab: {
       minWidth: 0,
       minHeight: 0,
       padding: '7px 10px',
-      fontFamily: 'var(--sans) !important',
       fontWeight: 500,
-      fontSize: '12px !important',
-      letterSpacing: '0.06em',
-      textTransform: 'uppercase',
       borderBottom: '2px solid transparent',
       transition: 'color .12s, border-color .12s',
       opacity: 1
     },
     tabactive: {
-      color: 'var(--accent) !important',
+      color: 'var(--ink) !important',
       borderBottomColor: 'var(--accent)'
     },
     tabinactive: {
@@ -62,19 +59,11 @@ const useStyles = makeStyles(
       '&:hover': { color: 'var(--ink) !important', background: 'transparent' }
     },
     view: {
-      marginTop: 15,
-      textAlign: 'left',
-      display: 'block',
       width: '100%',
       maxWidth: '1000px',
-      overflowY: 'scroll',
-      overflowX: 'hidden',
-      height: '100%',
-      '&::-webkit-scrollbar': {
-        display: 'none'
-      }
+      padding: '12px 0'
     },
-    viewcontainer: { height: '100%' }
+    viewcontainer: { flex: 1, minHeight: 0, overflowY: 'auto' }
   },
   { name: 'controls-wrapper' }
 );
@@ -120,6 +109,9 @@ const ControlsWrapper = props => {
           <Button
             disableRipple={true}
             className={classes.collapseBtn}
+            title={props.isVisible ? 'Hide controls' : 'Show controls'}
+            aria-label={props.isVisible ? 'Hide controls' : 'Show controls'}
+            aria-expanded={props.isVisible}
             onClick={() => props.toggleHideCallback()}
           >
             {props.isVisible ? <ArrowDropDownIcon /> : <ArrowDropUpIcon />}
@@ -134,11 +126,7 @@ const ControlsWrapper = props => {
               className={classes.view}
               style={{
                 display:
-                  activetab === t.tag && props.isVisible
-                    ? 'inline-block'
-                    : 'none',
-                overflow: 'hidden',
-                whiteSpace: 'nowrap'
+                  activetab === t.tag && props.isVisible ? 'block' : 'none'
               }}
             >
               {Children.toArray(props.children)[i]}
@@ -146,8 +134,6 @@ const ControlsWrapper = props => {
           );
         })}
       </div>
-
-      <div />
     </div>
   );
 };

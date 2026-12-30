@@ -9,11 +9,9 @@ import { makeStyles } from '@material-ui/core/styles';
 export const useControlStyles = makeStyles(
   {
     label: {
-      fontFamily: 'var(--sans) !important',
-      fontSize: '11px !important',
-      letterSpacing: '0.04em',
-      color: 'var(--ink-faint) !important',
-      textTransform: 'uppercase',
+      fontSize: '12px !important',
+      fontWeight: 500,
+      color: 'var(--ink-dim) !important',
       marginBottom: 4,
       transform: 'none !important',
       position: 'static'
@@ -25,7 +23,7 @@ export const useControlStyles = makeStyles(
       '&:after': { display: 'none' },
       '& select': {
         fontFamily: 'var(--sans)',
-        fontSize: 13,
+        fontSize: 14,
         color: 'var(--ink)',
         background: 'var(--panel-2)',
         border: '1px solid var(--hairline-2)',

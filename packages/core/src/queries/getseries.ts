@@ -76,6 +76,7 @@ export async function getSeries(engine: Engine, filetag: string) {
     data.year = year;
     data.simulationday = row.SimulationDays;
     data.environment = row.EnvironmentPeriodIndex;
+    data.design_day = isDesignDay(row);
     data.key = filetag;
 
     data_array.push(data);

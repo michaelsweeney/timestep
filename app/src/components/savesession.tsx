@@ -1,31 +1,16 @@
-import React, { useState, useEffect } from 'react';
-import { connect, store } from 'src/store';
+import React from 'react';
+import { store } from 'src/store';
+import { MenuItem } from '@material-ui/core';
 
-import { makeStyles } from '@material-ui/core/styles';
-import { Button, Tooltip } from '@material-ui/core';
-
-const useStyles = makeStyles(
-  {
-    root: {
-      display: 'inline-block'
-    }
-  },
-  {
-    name: 'save-session'
-  }
-);
-
-const SaveSession = props => {
-  const classes = useStyles();
-
+const SaveSession = React.forwardRef<any, any>(({ closeMenu, ...item }, ref) => {
   const handleSave = async () => {
     const { session, views } = store.getState();
 
     let formatstr = JSON.stringify({ session, views });
 
     let options = {
-      title: 'Save Session',
-      buttonLabel: 'Save Session',
+      title: 'Save session',
+      buttonLabel: 'Save session',
       filters: [{ name: 'tss', extensions: ['tss'] }]
     };
     const f = await window.api.dialog.saveFile(options);
@@ -42,12 +27,18 @@ const SaveSession = props => {
   };
 
   return (
-    <div className={classes.root}>
-      <span variant="outlined" color="primary" onClick={handleSave}>
-        Save Session
-      </span>
-    </div>
+    <MenuItem
+      {...item}
+      ref={ref}
+      disableRipple={true}
+      onClick={() => {
+        closeMenu();
+        handleSave();
+      }}
+    >
+      Save session
+    </MenuItem>
   );
-};
+});
 
 export default SaveSession;

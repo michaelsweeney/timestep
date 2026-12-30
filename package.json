@@ -1,7 +1,7 @@
 {
   "name": "timestep",
   "productName": "timestep",
-  "version": "2.0.1",
+  "version": "2.1.0",
   "description": "SQL-based Timeseries Viewer for EnergyPlus",
   "scripts": {
     "build": "concurrently \"yarn build-main\" \"yarn build-renderer\"",
@@ -259,8 +259,6 @@
     "yarn": "^1.21.1"
   },
   "dependencies": {
-    "@fontsource/ibm-plex-sans": "^4",
-    "@fontsource/jetbrains-mono": "^4",
     "@fontsource/roboto": "^4",
     "@fortawesome/fontawesome-free": "^5.13.0",
     "@reduxjs/toolkit": "^1.4.0",

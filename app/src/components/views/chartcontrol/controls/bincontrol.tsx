@@ -30,16 +30,16 @@ const BinControl = props => {
   return (
     <div className={classes.root}>
       <InputLabel className={tokens.label} shrink>
-        {'# Bins: ' + props.numBins}
+        {'Bins: ' + props.numBins}
       </InputLabel>
       <SingleSlider
-        min={0}
+        min={1}
         max={50}
-        defaultValue={10}
+        defaultValue={props.numBins}
         sliderCallback={props.binCallback}
       />
       <InputLabel className={tokens.label} shrink>
-        Bin Range
+        Bin range
       </InputLabel>
       <RangeSlider
         defaultValue={props.defaultRange}

@@ -23,40 +23,40 @@ const AboutDialog = props => {
 
   return (
     <Dialog open={open} onClose={onClose} maxWidth="xs" fullWidth>
-      <DialogTitle>About timestep</DialogTitle>
+      <DialogTitle>About Timestep</DialogTitle>
       <DialogContent>
         <Typography variant="subtitle2" gutterBottom>
           {version}
         </Typography>
         <Typography variant="body2" gutterBottom>
-          A fast EnergyPlus timeseries visualization tool — load a .sql or .eso
+          A fast EnergyPlus time series visualization tool — load a .sql or .eso
           output and explore it interactively, no re-run needed.
         </Typography>
         <Typography variant="body2" component="div" style={{ marginTop: 8 }}>
           <ul style={{ margin: '4px 0 0', paddingLeft: 18 }}>
             <li>Loads .sql and raw .eso output (cached conversion, no re-run)</li>
-            <li>Line, heatmap, histogram, scatter, and summary charts</li>
+            <li>Multiline, heatmap, histogram, scatter, and statistics</li>
             <li>Multiple files side by side; split panes with linked hover &amp; zoom</li>
             <li>SI/IP units with honest labels and load-time data-quality warnings</li>
             <li>CSV/clipboard export; save &amp; restore sessions</li>
           </ul>
         </Typography>
         <Typography variant="body2" component="div" style={{ marginTop: 12 }}>
-          <Link href="#" onClick={ext(REPO)}>
+          <Link href="#" style={{ color: 'var(--link)' }} onClick={ext(REPO)}>
             GitHub repository
           </Link>
           <br />
-          <Link href="#" onClick={ext(`${REPO}/issues`)}>
+          <Link href="#" style={{ color: 'var(--link)' }} onClick={ext(`${REPO}/issues`)}>
             Report an issue
           </Link>
           <br />
-          <Link href="#" onClick={ext(`${REPO}/releases/latest`)}>
+          <Link href="#" style={{ color: 'var(--link)' }} onClick={ext(`${REPO}/releases/latest`)}>
             Latest release
           </Link>
         </Typography>
       </DialogContent>
       <DialogActions>
-        <Button onClick={onClose} color="primary">
+        <Button onClick={onClose}>
           Close
         </Button>
       </DialogActions>

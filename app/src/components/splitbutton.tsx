@@ -16,21 +16,21 @@ const useStyles = makeStyles(
       cursor: 'pointer',
       display: 'inline-flex',
       alignItems: 'center',
-      gap: 9,
+      gap: '8px',
       flex: 'none',
       height: 40,
       boxSizing: 'border-box',
       borderRadius: 5,
       border: '1px solid var(--accent)',
       background: 'transparent',
-      color: 'var(--accent)',
+      color: 'var(--ink)',
       fontFamily: 'var(--sans)',
-      fontWeight: 600,
-      fontSize: 15,
+      fontWeight: 500,
+      fontSize: 14,
       padding: '0 16px',
       lineHeight: 1,
       transition: 'background .15s, color .15s',
-      '&:hover': { background: 'var(--accent)', color: 'var(--bg)' }
+      '&:hover': { background: 'var(--accent)', color: 'var(--on-accent)' }
     },
     disabled: {
       cursor: 'default',
@@ -82,7 +82,7 @@ const SplitButton = props => {
     >
       <span style={{ fontSize: 17, lineHeight: 1, position: 'relative', top: -1 }}>
         +
-      </span>{' '}
+      </span>
       Split chart
     </button>
   );

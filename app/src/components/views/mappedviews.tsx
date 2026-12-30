@@ -45,7 +45,9 @@ const useStyles = makeStyles(
   { name: 'workspace' }
 );
 
-const MIN_PANE = 160; // px — neither side of a gutter can shrink past this
+// px; the width the pane header needs. Neither side of a gutter can shrink past
+// this, or past half when the window is too narrow for two of them.
+const MIN_PANE = 390;
 
 const MappedViews = props => {
   const classes = useStyles();
@@ -80,7 +82,8 @@ const MappedViews = props => {
 
     const onMove = ev => {
       let leftW = ev.clientX - startLeft;
-      leftW = Math.max(MIN_PANE, Math.min(combined - MIN_PANE, leftW));
+      const min = Math.min(MIN_PANE, combined / 2);
+      leftW = Math.max(min, Math.min(combined - min, leftW));
       const ratio = leftW / combined;
       setFlexes(prev => {
         const sum = prev[i] + prev[i + 1];

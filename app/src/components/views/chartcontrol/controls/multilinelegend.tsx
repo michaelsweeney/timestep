@@ -1,139 +1,85 @@
-import React, { useState, useEffect, useRef } from 'react';
-import { getSeriesKeys } from 'src/sql';
+import React from 'react';
 import { makeStyles } from '@material-ui/core/styles';
-import {
-  TableCell,
-  TableContainer,
-  TableBody,
-  TableRow,
-  Table
-} from '@material-ui/core';
 
 const useStyles = makeStyles(
   {
-    root: {
-      marginBottom: 20,
-      marginTop: 10,
-      marginLeft: 20,
-      '& td': {
-        padding: 5
-      }
+    row: {
+      display: 'flex',
+      alignItems: 'center',
+      gap: '8px',
+      padding: '3px 0',
+      fontSize: 14
     },
-    legendrow: {
-      display: 'block',
-      '&:hover': {
-        cursor: 'default'
-      },
-      '& div': {
-        display: 'inline-block'
-      }
-    },
-    legendrect: {
-      verticalAlign: 'middle',
-      width: 20,
-      height: 20,
-      marginLeft: 0,
-      marginRight: 0,
-      transition: 'opacity 200',
-      boxSizing: 'border-box',
-      borderRadius: 2,
-      '&:hover': {
-        opacity: 0.8,
-        cursor: 'pointer'
-      }
-    },
-    legendrowdiv: { display: 'inline-block' },
-
-    legendaxisswitch: {
-      marginLeft: 10,
-      marginRight: 5,
-      transition: 'opacity 200ms',
-      boxSizing: 'border-box',
+    btn: {
+      appearance: 'none',
+      flex: 'none',
+      width: 26,
+      height: 26,
+      padding: 0,
+      border: '1px solid transparent',
+      borderRadius: 4,
+      background: 'transparent',
+      color: 'var(--ink)',
+      fontFamily: 'var(--sans)',
+      fontSize: 14,
       cursor: 'pointer',
-      transition: 'all 250ms',
-      borderRadius: 2,
-      '&:hover': {
-        fontWeight: '500',
-        backgroundColor: 'rgba(0,0,0,0.04)',
-        borderRadius: '2px',
-        opacity: '1.0 !important'
-      }
+      '&:hover': { borderColor: 'var(--hairline-2)' }
     },
     removebtn: {
-      width: 20,
-      cursor: 'pointer',
-      transition: 'all 250ms',
-      '&:hover': {
-        backgroundColor: 'rgba(0,0,0,0.04)',
-        borderRadius: '2px',
-        fontWeight: '500',
-        color: 'red'
-      }
+      '&:hover': { color: 'var(--brand-red)', borderColor: 'var(--brand-red)' }
     },
-    legendname: {}
+    swatch: { width: 20, height: 20, borderRadius: 2 },
+    name: { flex: 1, minWidth: 0, overflowWrap: 'anywhere' },
+    empty: { fontSize: 14, color: 'var(--ink-dim)' }
   },
-
-  {
-    name: 'multiline-handle-container'
-  }
+  { name: 'multiline-legend' }
 );
 
 const MultilineLegend = props => {
   const classes = useStyles();
   const { seriesConfig } = props;
 
-  const rectStyle = d => {
-    return {
-      backgroundColor: d.color,
-      opacity: d.visible ? 1 : 0.5
-    };
-  };
-
-  const textStyle = d => {
-    return {
-      opacity: d.visible ? 1 : 0.5
-    };
-  };
-
-  const axisStyle = d => {
-    return {
-      opacity: d.visible ? 1 : 0.5
-    };
-  };
+  if (seriesConfig.length === 0) {
+    return <div className={classes.empty}>Select a series to see it here.</div>;
+  }
 
   return (
-    <TableContainer className={classes.root}>
-      <Table>
-        <TableBody>
-          {seriesConfig.map((d, i) => {
-            return (
-              <TableRow key={Math.random()} className={classes.legendrow}>
-                <TableCell className={classes.removebtn}>
-                  <div onClick={() => props.removeSeriesCallback(d.key)}>X</div>
-                </TableCell>
-                <TableCell
-                  onClick={() => props.yAxisCallback(i)}
-                  style={axisStyle(d)}
-                  className={classes.legendaxisswitch}
-                >
-                  {d.yaxis}
-                </TableCell>
-                <TableCell className={classes.legendrect}>
-                  <div
-                    className={classes.legendrect}
-                    style={rectStyle(d)}
-                    onClick={() => props.visibleCallback(i)}
-                  ></div>
-                </TableCell>
-                <TableCell style={textStyle(d)} className={classes.legendname}>
-                  {d.name}
-                </TableCell>
-              </TableRow>
-            );
-          })}
-        </TableBody>
-      </Table>
-    </TableContainer>
+    <div>
+      {seriesConfig.map((d, i) => {
+        const dimmed = { opacity: d.visible ? 1 : 0.5 };
+        return (
+          <div key={d.key} className={classes.row} data-legend-row="">
+            <button
+              className={classes.btn + ' ' + classes.removebtn}
+              title="Remove series"
+              aria-label={`Remove ${d.name}`}
+              onClick={() => props.removeSeriesCallback(d.key)}
+            >
+              ×
+            </button>
+            <button
+              className={classes.btn}
+              style={dimmed}
+              title="Switch between the left (Y1) and right (Y2) axis"
+              onClick={() => props.yAxisCallback(i)}
+            >
+              {d.yaxis}
+            </button>
+            <button
+              className={classes.btn + ' ' + classes.swatch}
+              style={{ ...dimmed, backgroundColor: d.color }}
+              title={d.visible ? 'Hide series' : 'Show series'}
+              aria-label={`Show ${d.name}`}
+              aria-pressed={d.visible}
+              onClick={() => props.visibleCallback(i)}
+            />
+            <span className={classes.name} style={dimmed}>
+              {d.name}
+            </span>
+          </div>
+        );
+      })}
+    </div>
   );
 };
 

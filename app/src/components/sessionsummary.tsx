@@ -4,15 +4,13 @@ import { connect } from 'src/store';
 
 // Right-aligned topbar summary: the loaded dataset (file basename, or "N files").
 // Units now have their own topbar toggle and interval is per-pane, so the summary
-// is just the dataset identifier (mono — it's an EnergyPlus file name).
+// is just the file name.
 const useStyles = makeStyles(
   {
-    // EnergyPlus data/identifiers → mono per the bnd-viz split
     root: {
-      flex: 'none',
-      fontFamily: 'var(--mono)',
-      fontSize: 13,
-      lineHeight: 1,
+      flex: '0 1 auto',
+      minWidth: 0,
+      fontSize: 14,
       color: 'var(--ink-dim)',
       overflow: 'hidden',
       textOverflow: 'ellipsis',
@@ -35,7 +33,11 @@ const SessionSummary = props => {
   const ds =
     files.length === 1 ? basename(files[0]) : `${files.length} files`;
 
-  return <span className={classes.root}>{ds}</span>;
+  return (
+    <span className={classes.root} title={files.map(basename).join('\n')}>
+      {ds}
+    </span>
+  );
 };
 
 const mapStateToProps = state => {

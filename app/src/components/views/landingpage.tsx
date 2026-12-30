@@ -11,22 +11,21 @@ const useStyles = makeStyles(
       color: 'var(--ink)'
     },
     title: {
-      fontSize: 40,
+      fontSize: 28,
       marginBottom: 32,
       fontFamily: 'var(--sans)',
-      fontWeight: 600,
-      letterSpacing: '0.01em'
+      fontWeight: 700
     },
     maintext: {
-      fontSize: 21,
+      fontSize: 16,
       marginBottom: 14,
       lineHeight: 1.6,
       color: 'var(--ink-dim)'
     },
     note: {
-      fontSize: 15,
+      fontSize: 12,
       marginTop: 38,
-      color: 'var(--ink-faint)'
+      color: 'var(--ink-dim)'
     }
   },
   {
@@ -39,7 +38,7 @@ const LandingPage = props => {
   return (
     <div className={classes.root}>
       <div className={classes.title}>
-        Timestep: EnergyPlus timeseries visualization tool
+        Timestep: EnergyPlus time series visualization tool
       </div>
 
       <div className={classes.maintext}>No files loaded yet.</div>

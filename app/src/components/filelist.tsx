@@ -13,6 +13,7 @@ import {
   TableHead,
   TableRow,
   Paper,
+  MenuItem,
   Modal
 } from '@material-ui/core';
 
@@ -27,7 +28,7 @@ function getModalStyle() {
 
 const useStyles = makeStyles(
   createStyles({
-    root: {},
+    actions: { marginTop: 12, textAlign: 'right' },
     paper: {
       position: 'absolute',
       maxWidth: '90vw',
@@ -43,19 +44,18 @@ const useStyles = makeStyles(
     },
     table: {},
     title: {
-      fontSize: 18,
+      fontSize: 20,
       margin: '5px',
       textAlign: 'center',
-      fontWeight: 600,
-      letterSpacing: '0.02em'
+      fontWeight: 500
     },
     dqSection: { marginTop: 18 },
-    dqHeading: { fontSize: 15, fontWeight: 600, marginBottom: 6 },
-    dqFile: { fontSize: 13, fontWeight: 600, marginTop: 10, fontFamily: 'var(--mono)' },
+    dqHeading: { fontSize: 14, fontWeight: 500, marginBottom: 6 },
+    dqFile: { fontSize: 14, fontWeight: 500, marginTop: 10 },
     dqList: { margin: '2px 0 0 0', paddingLeft: 18 },
-    dqOk: { fontSize: 13, color: 'var(--ok)' },
-    dqWarn: { fontSize: 13, color: 'var(--warn)' },
-    dqInfo: { fontSize: 13, color: 'var(--ink-dim)' },
+    dqOk: { fontSize: 14, color: 'var(--ok)' },
+    dqWarn: { fontSize: 14, color: 'var(--warn)' },
+    dqInfo: { fontSize: 14, color: 'var(--ink-dim)' },
     dqDetail: { fontSize: 12, color: 'var(--ink-dim)', fontStyle: 'italic' }
   }),
   {
@@ -67,9 +67,9 @@ const useStyles = makeStyles(
 const baseName = (p: string) => p.replace(/\\/g, '/').split('/').pop() || p;
 
 function FileList(props) {
-  const { files, fileInfo } = props;
+  const { files, fileInfo, actions, closeMenu, forwardedRef, ...item } = props;
   const [modalStyle] = useState(getModalStyle);
-  const [controlledOpen, setControlledOpen] = useState(false);
+  const [open, setOpen] = useState(false);
   const [dataQuality, setDataQuality] = useState<FileDataQuality[]>([]);
   const classes = useStyles();
 
@@ -84,40 +84,39 @@ function FileList(props) {
       .catch(() => setDataQuality([]));
   }, [files]);
 
-  const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
-
-  const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    setAnchorEl(event.currentTarget);
-  };
-
-  const handleClose = () => {
-    setAnchorEl(null);
-    setControlledOpen(false);
-  };
+  const handleClose = () => setOpen(false);
 
   useEffect(() => {
     if (fileInfo.length > 0) {
-      setControlledOpen(true);
+      setOpen(true);
     }
   }, [fileInfo]);
 
-  const open = Boolean(anchorEl) || controlledOpen;
-
   return (
-    <div className={classes.root}>
-      <div onClick={handleClick}>File Info</div>
+    <>
+      <MenuItem
+        {...item}
+        ref={forwardedRef}
+        disableRipple={true}
+        onClick={() => {
+          closeMenu();
+          setOpen(true);
+        }}
+      >
+        File info
+      </MenuItem>
       <Modal open={open} onClose={handleClose}>
         <div style={modalStyle} className={classes.paper}>
-          <div className={classes.title}>Loaded Files</div>
+          <div className={classes.title}>Loaded files</div>
           <TableContainer component={Paper}>
             <Table className={classes.table}>
               <TableHead>
                 <TableRow>
-                  <TableCell>Filename</TableCell>
+                  <TableCell>File name</TableCell>
                   <TableCell>Timestamp</TableCell>
-                  <TableCell>Timestep Frequency</TableCell>
-                  <TableCell>E+ version</TableCell>
-                  <TableCell>Report Count</TableCell>
+                  <TableCell>Timesteps per hour</TableCell>
+                  <TableCell>EnergyPlus version</TableCell>
+                  <TableCell>Report count</TableCell>
                   <TableCell>BND loaded</TableCell>
                 </TableRow>
               </TableHead>
@@ -171,9 +170,12 @@ function FileList(props) {
               ))}
             </div>
           )}
+          <div className={classes.actions}>
+            <Button onClick={handleClose}>Close</Button>
+          </div>
         </div>
       </Modal>
-    </div>
+    </>
   );
 }
 
@@ -184,4 +186,8 @@ const mapStateToProps = state => {
   };
 };
 
-export default connect(mapStateToProps)(FileList);
+const ConnectedFileList = connect(mapStateToProps)(FileList);
+
+export default React.forwardRef<any, any>((props, ref) => (
+  <ConnectedFileList {...props} forwardedRef={ref} />
+));

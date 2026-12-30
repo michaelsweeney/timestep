@@ -37,11 +37,13 @@ interface DayRow {
   month: number;
   day: number;
   environment?: number; // absent on older outputs
+  design_day?: boolean;
 }
 
 export interface HeatmapTick {
   pos: number; // column index (left edge of the cell)
   label: string;
+  designDay: boolean; // a sizing day in front of the run, one column wide
 }
 
 export interface HeatmapXConfig {
@@ -71,11 +73,13 @@ export function heatmapXConfig(series: DayRow[]): HeatmapXConfig {
 
   const ticks: HeatmapTick[] = [];
   let lastMonth: number | null = null;
+  const hasRun = days.some(d => !d.design_day);
   days.forEach((d, i) => {
-    if (d.month !== lastMonth) {
-      ticks.push({ pos: i, label: MONTHS[d.month] });
-      lastMonth = d.month;
+    const designDay = hasRun && !!d.design_day;
+    if (designDay || d.month !== lastMonth) {
+      ticks.push({ pos: i, label: MONTHS[d.month], designDay });
     }
+    lastMonth = designDay ? null : d.month;
   });
 
   return { numDays, column, ticks };

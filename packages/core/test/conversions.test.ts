@@ -56,9 +56,9 @@ describe('resolveUnit', () => {
     expect(u.toIp(1000)).toBeCloseTo(62.4278, 3);
   });
 
-  it('passes energy through (J -> btu)', () => {
+  it('passes energy through (J -> Btu)', () => {
     const u = resolveUnit('J');
-    expect(u.units_ip).toBe('btu');
+    expect(u.units_ip).toBe('Btu');
     expect(u.toIp(1_000_000)).toBeCloseTo(947.817, 3);
   });
 

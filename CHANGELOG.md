@@ -1,5 +1,34 @@
 # Changelog
 
+## 2.1.0 (unreleased)
+
+### New since 2.0.1
+
+- **New interface.** Each chart is a pane with its own chart type and interval
+  in its header, and its series, legend, options and export below it. The left
+  sidebar is gone; files, units and settings are in the top bar.
+- **Two charts side by side.** Split chart copies the current pane. Line charts
+  share hover and zoom across panes; heatmaps share hover.
+- `yarn serve`: the same UI in a browser, backed by native SQLite.
+
+### Fixes
+
+- Hiding a series in the legend no longer blanks the window.
+- Switching SI/IP updates the line chart, its legend and the series pickers.
+- Changing the interval clears series the new interval does not report, instead
+  of leaving the old interval's data on screen.
+- Removing a series in the legend also removes it from the series picker.
+- Adding a series or changing the palette keeps the legend's hidden series and
+  Y1/Y2 choices.
+- Export is off until there is data, instead of raising an error.
+- Hovering a series that is always zero works, and small negative values are
+  no longer shown as -2.0e+1.
+- A saved session with an empty pane, or a scatter with no color series, no
+  longer loads forever.
+- A scatter needs both X and Y before it draws, and its color series can be
+  removed.
+- Axis labels no longer run into each other in narrow panes.
+
 ## 2.0.1 (2026-12-23)
 
 ### Fixes
@@ -8,12 +37,6 @@
   design days, which Timestep read as the current year, stretching the time
   axis across years with no data (#56). Line charts now break between design
   days and the run, and heatmaps give design days their own columns.
-
-### Also new since 2.0.0
-
-- Split-pane layout, with hover and zoom linked across panes.
-- One interval selector and one units selector for all panes, in the top bar.
-- `yarn serve`: the same UI in a browser, backed by native SQLite.
 
 ## 2.0.0 (2026-06-12)
 

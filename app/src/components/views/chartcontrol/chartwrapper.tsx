@@ -5,9 +5,7 @@ import { makeStyles } from '@material-ui/core/styles';
 const useStyles = makeStyles(
   {
     root: {
-      overflow: 'hidden',
-      display: 'inline-block',
-      width: 'calc(100%)'
+      overflow: 'hidden'
     },
     spinneractive: {
       visibility: 'visible',

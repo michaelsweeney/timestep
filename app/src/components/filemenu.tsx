@@ -1,7 +1,7 @@
 import React from 'react';
 
 import { makeStyles } from '@material-ui/core/styles';
-import { Menu, MenuItem } from '@material-ui/core';
+import { Menu } from '@material-ui/core';
 import FileList from './filelist';
 import FileHandler from './filehandler';
 import SaveSession from './savesession';
@@ -18,26 +18,21 @@ const useStyles = makeStyles(
       cursor: 'pointer',
       display: 'inline-flex',
       alignItems: 'center',
-      gap: 9,
+      gap: '8px',
       height: 40,
       boxSizing: 'border-box',
       borderRadius: 5,
       border: '1px solid var(--hairline-2)',
       background: 'var(--panel-2)',
-      color: 'var(--ink-dim)',
+      color: 'var(--ink)',
       fontFamily: 'var(--sans)',
       fontWeight: 500,
-      fontSize: 15,
+      fontSize: 14,
       lineHeight: 1,
       padding: '0 16px',
       transition: 'color .15s, border-color .15s',
-      '&:hover': {
-        color: 'var(--ink)',
-        borderColor: 'var(--accent)'
-      }
+      '&:hover': { borderColor: 'var(--accent)' }
     },
-    // file count = a value → mono, per the bnd-viz data/chrome split
-    count: { color: 'var(--accent)', fontWeight: 600, fontFamily: 'var(--mono)' },
     menuPaper: {
       background: 'var(--panel-2)',
       border: '1px solid var(--hairline-2)',
@@ -70,9 +65,8 @@ const FileMenu = props => {
       >
         <span style={{ fontSize: 17, lineHeight: 1, position: 'relative', top: -1 }}>
           ⊞
-        </span>{' '}
-        Files
-        {fileCount > 0 ? <span className={classes.count}>{fileCount}</span> : null}
+        </span>
+        {fileCount > 0 ? `Files (${fileCount})` : 'Files'}
       </button>
       <Menu
         id="file-menu"
@@ -82,18 +76,10 @@ const FileMenu = props => {
         onClose={handleClose}
         PaperProps={{ className: classes.menuPaper }}
       >
-        <MenuItem disableRipple={true} onClick={handleClose}>
-          <FileHandler />
-        </MenuItem>
-        <MenuItem disableRipple={true} onClick={handleClose}>
-          <FileList />
-        </MenuItem>
-        <MenuItem disableRipple={true} onClick={handleClose}>
-          <SaveSession />
-        </MenuItem>
-        <MenuItem disableRipple={true} onClick={handleClose}>
-          <LoadSession />
-        </MenuItem>
+        <FileHandler closeMenu={handleClose} />
+        <FileList closeMenu={handleClose} />
+        <SaveSession closeMenu={handleClose} />
+        <LoadSession closeMenu={handleClose} />
       </Menu>
     </div>
   );

@@ -92,7 +92,7 @@ async function waitForStablePaint(page, timeoutMs, label) {
 async function openFiles(page, { keepModal = false } = {}) {
   await page.locator('button[aria-controls="file-menu"]').click();
   await page.waitForTimeout(400);
-  await page.getByText('Load Files', { exact: true }).first().click();
+  await page.getByText('Load files', { exact: true }).first().click();
   await page.locator('select').first().waitFor({ timeout: 180000 });
   await page.waitForTimeout(2000);
   if (!keepModal) {

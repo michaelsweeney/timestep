@@ -101,19 +101,12 @@ const useStyles = makeStyles({
       borderColor: 'var(--accent)',
       borderWidth: 1
     },
-    '& .MuiAutocomplete-input': {
-      fontFamily: 'var(--mono)',
-      fontSize: 12,
-      color: 'var(--ink)'
-    },
     '& .MuiChip-root': {
-      fontFamily: 'var(--mono)',
-      fontSize: 11,
       background: 'var(--panel)',
       color: 'var(--ink)',
       border: '1px solid var(--hairline-2)'
     },
-    '& .MuiInputLabel-root': { fontFamily: 'var(--sans)', color: 'var(--ink-faint)' }
+    '& .MuiInputLabel-root': { color: 'var(--ink-dim)' }
   },
   paper: {
     background: 'var(--panel-2)',
@@ -121,10 +114,8 @@ const useStyles = makeStyles({
     borderRadius: 6,
     color: 'var(--ink)'
   },
-  option: { fontFamily: 'var(--mono)', fontSize: 12 },
   groupLabel: {
-    fontFamily: 'var(--sans)',
-    color: 'var(--ink-faint)',
+    color: 'var(--ink-dim)',
     background: 'var(--panel)'
   },
   listbox: {
@@ -164,7 +155,8 @@ function MultiSeriesSelect(props) {
           <TextField
             {...params}
             variant="outlined"
-            label={props.title || 'select series'}
+            size="small"
+            label={props.title || 'Select series'}
           />
         )}
         renderOption={option => <Typography noWrap>{option}</Typography>}

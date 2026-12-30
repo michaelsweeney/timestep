@@ -17,8 +17,7 @@ import { getAllSeries, getSeriesLookupObj } from 'src/sql';
 const useStyles = makeStyles(
   {
     // A pane = [ paneHeader + chart ]. The shared sidebar lives at the workspace
-    // level (MappedViews). The focus ring marks the active pane, only when more
-    // than one pane is shown.
+    // level (MappedViews).
     root: {
       width: '100%',
       height: '100%',
@@ -28,9 +27,6 @@ const useStyles = makeStyles(
       flexDirection: 'column',
       background: 'var(--bg)',
       '&::-webkit-scrollbar': { display: 'none' }
-    },
-    focused: {
-      boxShadow: 'inset 0 0 0 2px var(--accent)'
     },
     chartArea: {
       flex: 1,
@@ -46,12 +42,9 @@ const ChartTypeControl = props => {
   const classes = useStyles();
   const { viewID, paneDims, multiPane, paneIndex } = props;
 
-  const { files, units, activeViewID } = props;
+  const { files, units } = props;
   const { timestepType, chartType } = props.view;
 
-  const viewActive = activeViewID == viewID ? true : false;
-  const rootClass =
-    classes.root + (viewActive && multiPane ? ' ' + classes.focused : '');
   const focusPane = () => props.actions.setActiveView(viewID);
 
   // Per-pane Options/Export popovers (from the pane header) toggle these tabs in
@@ -101,14 +94,14 @@ const ChartTypeControl = props => {
 
   if (files.length == 0) {
     return (
-      <div className={rootClass} onClick={focusPane}>
+      <div className={classes.root} onClick={focusPane}>
         <LandingPage />
       </div>
     );
   }
 
   return (
-    <div className={rootClass} onClick={focusPane}>
+    <div className={classes.root} onClick={focusPane}>
       <PaneHeader
         viewID={viewID}
         paneIndex={paneIndex}
@@ -125,7 +118,6 @@ const mapStateToProps = (state, ownProps) => {
   return {
     files: state.session.files,
     units: state.session.units,
-    activeViewID: state.session.activeViewID,
     view: state.views[ownProps.viewID]
   };
 };

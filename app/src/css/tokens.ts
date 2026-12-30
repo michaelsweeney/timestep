@@ -6,8 +6,15 @@
 // the identical palette. Keep the two in sync.
 //
 // Two sets: dark (default) and light. Accent is timestep's cool blue #5b9efc
-// (contrasting bnd-viz's amber). --mono = JetBrains Mono for EnergyPlus data /
-// identifiers / values; --sans = IBM Plex Sans for UI chrome.
+// (contrasting bnd-viz's amber).
+//
+// Text is Roboto everywhere, sentence case, normal letter spacing, weights
+// 400/500 (700 for the landing title and emphasis), in five sizes:
+//   12 secondary labels, chart ticks, hints   14 controls, menus, tables, hover
+//   16 chart titles, landing text             20 dialog and empty-pane headings
+//   28 landing title
+// Colors: --ink for values and active labels, --ink-dim for secondary text.
+// --ink-faint is too light to read; it is for disabled controls only.
 
 export type ThemeName = 'light' | 'dark';
 
@@ -25,8 +32,7 @@ export interface Tokens {
   track: string;
 }
 
-export const MONO = "'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace";
-export const SANS = "'Roboto', 'IBM Plex Sans', system-ui, -apple-system, sans-serif";
+export const SANS = "'Roboto', system-ui, -apple-system, sans-serif";
 
 // bnd-viz dark values as the base; accent = the original timestep indigo
 // (Indigo 400 on dark for contrast, Indigo 500 on light). Keep in sync with

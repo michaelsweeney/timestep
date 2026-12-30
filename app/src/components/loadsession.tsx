@@ -1,37 +1,12 @@
 import React, { useState, useEffect } from 'react';
 import { connect } from 'src/store';
 
-import { makeStyles } from '@material-ui/core/styles';
-import { Button, Tooltip } from '@material-ui/core';
+import { MenuItem } from '@material-ui/core';
 
 import { getSeries, getFileSummary } from 'src/sql';
 
-const useStyles = makeStyles(
-  {
-    root: {
-      display: 'inline-block',
-      boxSizing: 'border-box'
-    },
-    button: {
-      width: 115,
-      whiteSpace: 'nowrap',
-      transition: 'background-color 500ms'
-    },
-    buttonactive: {
-      width: 115,
-      whiteSpace: 'nowrap',
-      backgroundColor: 'rgba(20, 20, 20, 0.5) !important',
-      transition: 'background-color 5000ms'
-    }
-  },
-  {
-    name: 'load-session'
-  }
-);
-
 const LoadSession = props => {
-  const classes = useStyles();
-
+  const { actions, closeMenu, forwardedRef, ...item } = props;
   const [isActive, setIsActive] = useState('inactive');
 
   const handleFileChange = async f => {
@@ -41,6 +16,8 @@ const LoadSession = props => {
     const { activeViewID, files, intervalDefault, units } = loadobj.session;
     const { views } = loadobj;
 
+    // the panes load their series when this turns true below
+    props.actions.setLoadingFromFile(false);
     // reset views first
     props.actions.resetViews();
     props.actions.changeFiles(files);
@@ -124,23 +101,27 @@ const LoadSession = props => {
   };
 
   return (
-    <div className={classes.root}>
-      <span
-        className={isActive == 'active' ? classes.buttonactive : classes.button}
-        onClick={openDialog}
-        onDragEnter={handleDragEnter}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-      >
-        Load Session
-      </span>
-    </div>
+    <MenuItem
+      {...item}
+      ref={forwardedRef}
+      disableRipple={true}
+      selected={isActive == 'active'}
+      onClick={() => {
+        closeMenu();
+        openDialog();
+      }}
+      onDragEnter={handleDragEnter}
+      onDrop={handleDrop}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+    >
+      Load session
+    </MenuItem>
   );
 };
 
-const mapStateToProps = state => {
-  return {};
-};
+const ConnectedLoadSession = connect(() => ({}))(LoadSession);
 
-export default connect(mapStateToProps)(LoadSession);
+export default React.forwardRef<any, any>((props, ref) => (
+  <ConnectedLoadSession {...props} forwardedRef={ref} />
+));

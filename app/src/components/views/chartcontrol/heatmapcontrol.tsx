@@ -114,7 +114,7 @@ const HeatmapControl = props => {
   }, [forcedTab]);
 
   useEffect(() => {
-    if (isLoadingFromFile) {
+    if (isLoadingFromFile && selectedSeries.length > 0) {
       try {
         seriesLoad(selectedSeries, selectedSeriesLabel, viewID);
       } catch {
@@ -177,7 +177,7 @@ const HeatmapControl = props => {
         isVisible={controlsVisible}
         toggleHideCallback={toggleHideControlsTabs}
       >
-        <ControlsContent tag="tab-series" tabname="Series Select">
+        <ControlsContent tag="tab-series" tabname="Series">
           <SeriesSelect
             value={selectedSeriesLabel}
             seriesCallback={handleSeriesSelect}

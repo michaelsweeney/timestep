@@ -5,6 +5,7 @@ import { getSeriesKeys } from 'src/sql';
 
 import { D3Container } from './d3container';
 import { histogramdims } from './chartdimensions';
+import { fitText, thinLabels } from './labels';
 import { NoSelectionContainer } from './noselectioncontainer';
 
 const Histogram = props => {
@@ -117,9 +118,8 @@ const Histogram = props => {
       .attr('transform', `translate(${margins.l},${margins.t})`)
       .call(yAxis);
 
-    xAxis_container.call(xAxis);
-
-    yAxis_container.call(yAxis);
+    xAxis_container.call(thinLabels);
+    yAxis_container.call(thinLabels);
 
     /* LABELS AND TITLES */
     const xlabelg = svg
@@ -178,7 +178,8 @@ const Histogram = props => {
       .join('text')
       .attr('class', 'title-text')
       .attr('text-anchor', 'middle')
-      .text(title);
+      .text(title)
+      .call(fitText, 2 * (margins.r + plotwidth / 2) - 24);
 
     /* TOOLTIP */
     let tooltipdiv = select(container.current)

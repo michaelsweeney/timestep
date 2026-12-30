@@ -25,13 +25,13 @@ const ColorCategorySelect = props => {
   return (
     <FormControl>
       <InputLabel className={classes.label} shrink>
-        Color Category
+        Color palette
       </InputLabel>
       <Select
         native
         className={classes.nativeSelect}
         onChange={handleChange}
-        defaultValue="schemeTableau10"
+        defaultValue="Tableau10"
         id={`grouped-select-${id}`}
       >
         {Object.keys(colorcategories).map(d => {

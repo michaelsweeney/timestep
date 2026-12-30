@@ -93,13 +93,12 @@ ListboxComponent.propTypes = {
 };
 
 // Visual-only flattening — the virtualization (ListboxComponent / renderGroup /
-// renderRow) is untouched. Series names are EnergyPlus identifiers, so the
-// input + options render in --mono; the surfaces use the token palette and
-// square corners so the control doesn't read as Material.
+// renderRow) is untouched. The surfaces use the token palette and square corners
+// so the control doesn't read as Material.
 const useStyles = makeStyles({
   root: {
-    marginTop: 5,
-    marginBottom: 5,
+    marginTop: 8,
+    marginBottom: 14,
     width: '100%',
     '& .MuiOutlinedInput-root': { borderRadius: 4 },
     '& .MuiOutlinedInput-notchedOutline': { borderColor: 'var(--hairline-2)' },
@@ -108,12 +107,7 @@ const useStyles = makeStyles({
       borderColor: 'var(--accent)',
       borderWidth: 1
     },
-    '& .MuiAutocomplete-input': {
-      fontFamily: 'var(--mono)',
-      fontSize: 12,
-      color: 'var(--ink)'
-    },
-    '& .MuiInputLabel-root': { fontFamily: 'var(--sans)', color: 'var(--ink-faint)' }
+    '& .MuiInputLabel-root': { color: 'var(--ink-dim)' }
   },
   paper: {
     background: 'var(--panel-2)',
@@ -121,10 +115,8 @@ const useStyles = makeStyles({
     borderRadius: 6,
     color: 'var(--ink)'
   },
-  option: { fontFamily: 'var(--mono)', fontSize: 12 },
   groupLabel: {
-    fontFamily: 'var(--sans)',
-    color: 'var(--ink-faint)',
+    color: 'var(--ink-dim)',
     background: 'var(--panel)'
   },
   listbox: {
@@ -145,7 +137,7 @@ const SeriesSelect = (props) => {
   return (
     <div className={classes.root}>
       <Autocomplete
-        disableClearable={true}
+        disableClearable={!props.clearable}
         onChange={props.seriesCallback}
         id="virtualize-demo"
         disableListWrap
@@ -157,7 +149,8 @@ const SeriesSelect = (props) => {
           <TextField
             {...params}
             variant="outlined"
-            label={props.title || 'select series'}
+            size="small"
+            label={props.title || 'Select series'}
           />
         )}
         renderOption={option => <Typography noWrap>{option}</Typography>}

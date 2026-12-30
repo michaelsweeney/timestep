@@ -3,7 +3,6 @@ import React, { useEffect } from 'react';
 
 import { connect } from 'src/store';
 import { makeStyles } from '@material-ui/core/styles';
-import Version from './version';
 import Header from './header';
 import MappedViews from './views/mappedviews';
 import NotificationSnackbar from './notificationsnackbar';
@@ -34,17 +33,34 @@ const makeTheme = (type: ThemeName) => {
       text: { primary: t.ink, secondary: t.inkDim, disabled: t.inkFaint },
       divider: t.hairline
     },
-    typography: { fontFamily: SANS },
+    // the text scale in css/tokens.ts
+    typography: {
+      fontFamily: SANS,
+      allVariants: { letterSpacing: 'normal' },
+      body1: { fontSize: 14 },
+      body2: { fontSize: 14 },
+      h6: { fontSize: 20, fontWeight: 500 },
+      button: { fontSize: 14, textTransform: 'none' }
+    },
     overrides: {
-      MuiPaper: { root: { backgroundImage: 'none' } }
+      MuiPaper: { root: { backgroundImage: 'none' } },
+      MuiChip: { root: { fontSize: 14 } },
+      MuiTooltip: { tooltip: { fontSize: 12, fontWeight: 400 } },
+      MuiSlider: { markLabel: { fontSize: 12 }, valueLabel: { fontSize: 12 } },
+      // a 14px field label floats at 12px: scale the label and its notch alike
+      MuiInputLabel: {
+        outlined: {
+          '&$shrink': { transform: 'translate(14px, -6px) scale(0.857)' }
+        }
+      },
+      PrivateNotchedOutline: { legendLabelled: { fontSize: '0.857em' } }
     }
   });
 };
 
-const generateClassName = createGenerateClassName({
-  productionPrefix: 'c',
-  disableGlobal: true
-});
+// MUI's own class names stay on: the components restyle MUI parts through them
+// ('& .MuiSlider-thumb').
+const generateClassName = createGenerateClassName({ productionPrefix: 'c' });
 
 const useStyles = makeStyles(
   {
@@ -87,7 +103,6 @@ const App = props => {
           <div className={classes.viewsWrap}>
             <MappedViews />
           </div>
-          <Version />
           <NotificationSnackbar />
         </div>
       </StylesProvider>

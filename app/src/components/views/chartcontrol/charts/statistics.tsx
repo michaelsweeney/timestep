@@ -19,15 +19,17 @@ import { sum, max, min, mean, median, deviation } from 'd3';
 const useStyles = makeStyles((theme: Theme) =>
   createStyles({
     root: {
-      height: 'calc(100vh - 300px)',
-      paddingLeft: 25,
-      paddingTop: 25,
-      paddingRight: 25,
-      boxShadow: 'none',
-      overflowY: 'scroll'
+      padding: '12px 24px',
+      overflowY: 'auto'
     },
     table: {
-      boxShadow: 'none'
+      boxShadow: 'none',
+      '& td, & th': { padding: '10px 8px' },
+      '& td + td, & th + th': {
+        whiteSpace: 'nowrap',
+        textAlign: 'right',
+        fontVariantNumeric: 'tabular-nums'
+      }
     }
   })
 );
@@ -75,7 +77,7 @@ const Statistics = props => {
               <TableCell>Max</TableCell>
               <TableCell>Mean</TableCell>
               <TableCell>Median</TableCell>
-              <TableCell>St Dev</TableCell>
+              <TableCell>Std. dev.</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>

@@ -45,7 +45,7 @@ const ColorControl = props => {
       <div>
         <div className={classes.colorselectcontainer}>
           <InputLabel className={tokens.label} shrink>
-            Colorscale
+            Color scale
           </InputLabel>
           <ColorScaleSelect colorScaleCallback={props.colorScaleCallback} />
         </div>
@@ -57,13 +57,13 @@ const ColorControl = props => {
             onChange={props.reverseCallback}
           />
           <InputLabel className={tokens.label} shrink>
-            Reversed
+            Reverse scale
           </InputLabel>
         </div>
       </div>
       <div className={classes.colordomaincontainer}>
         <InputLabel className={tokens.label} shrink>
-          Color Domain
+          Color range
         </InputLabel>
         <RangeSlider
           defaultValue={props.defaultRange}

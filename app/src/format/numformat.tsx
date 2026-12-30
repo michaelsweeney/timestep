@@ -60,33 +60,34 @@ function formatTabular(n) {
     return 0;
   }
 
-  if (n < 0.001) {
+  const size = Math.abs(n);
+  if (size < 0.001) {
     return format('.2e')(+n);
   }
 
-  if (n < 0.01) {
+  if (size < 0.01) {
     return format('.4f')(+n);
   }
 
-  if (n < 1) {
+  if (size < 1) {
     return format('.3f')(+n);
   }
 
-  if (n < 10) {
+  if (size < 10) {
     format('.3f')(+n);
   }
-  if (n < 100) {
+  if (size < 100) {
     format('.2f')(+n);
   }
-  if (n < 1000) {
+  if (size < 1000) {
     return format(',.1f')(+n);
   }
 
-  if (n < 1000000) {
+  if (size < 1000000) {
     return format('.2s')(+n);
   }
 
-  if (n >= 1000000) {
+  if (size >= 1000000) {
     return format('.2e')(+n);
   } else {
     return format(',.0f')(+n);

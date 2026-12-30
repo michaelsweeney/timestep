@@ -95,6 +95,7 @@ yarn build-web                # build the standalone browser app (app/dist-web)
 yarn --cwd packages/core test # core parsing/query unit tests (vitest)
 yarn smoke-ui                 # end-to-end UI smoke test against the built app
 yarn smoke-web                # same, but drives the web build in headless Chromium
+yarn check-web                # browser checks of past bugs, on the web build (no fixtures needed)
 yarn package-linux            # build installers for the current platform
 ```
 

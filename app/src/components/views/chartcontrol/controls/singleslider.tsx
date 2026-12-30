@@ -2,8 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { Slider } from '@material-ui/core';
 import { makeStyles } from '@material-ui/core/styles';
 
-// Flat, de-Materialized Slider matching rangeslider: token rail/track, square
-// accent thumb, mono value labels.
+// Flat, de-Materialized Slider: thin token-colored rail/track, square accent
+// thumb.
 const useStyles = makeStyles(
   {
     root: {
@@ -21,12 +21,9 @@ const useStyles = makeStyles(
         height: 12,
         borderRadius: 2,
         backgroundColor: 'var(--accent)',
-        '&:hover, &.Mui-focusVisible': { boxShadow: '0 0 0 6px rgba(91,158,252,0.16)' }
+        '&:hover, &.Mui-focusVisible': { boxShadow: '0 0 0 6px rgba(92,107,192,0.24)' }
       },
-      '& .MuiSlider-markLabel, & .MuiSlider-valueLabel': {
-        fontFamily: 'var(--mono)',
-        color: 'var(--ink-dim)'
-      },
+      '& .MuiSlider-markLabel': { color: 'var(--ink-dim)' },
       '& .MuiSlider-mark': { backgroundColor: 'var(--hairline-2)' }
     }
   },
@@ -44,8 +41,8 @@ const SingleSlider = props => {
     setValue(newValue as number[]);
   };
 
-  const handleCallback = () => {
-    props.sliderCallback(value);
+  const handleCallback = (event: any, newValue: number | number[]) => {
+    props.sliderCallback(newValue);
   };
 
   useEffect(() => {
@@ -60,7 +57,7 @@ const SingleSlider = props => {
         min={props.min}
         valueLabelDisplay={'auto'}
         onChange={handleChange}
-        onMouseUp={handleCallback}
+        onChangeCommitted={handleCallback}
         value={value}
       />
     </div>

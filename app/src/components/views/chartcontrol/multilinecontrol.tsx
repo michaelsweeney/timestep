@@ -50,12 +50,12 @@ const MultilineControl = props => {
   const seriesData = useMemo(() => Object.values(loadedObj), [loadedObj]);
 
   const [colorScheme, setColorScheme] = useState('schemeTableau10');
-  const [seriesConfig, setSeriesConfig] = useState([]);
+  const [seriesConfig, setSeriesConfig] = useState<any[]>([]);
   const [activeTab, setActiveTab] = useState('tab-series');
   const [zoomDomain, setZoomDomain] = useState([]);
 
   const getControlsVisibleHeight = () =>
-    225 + Math.max(seriesConfig.length - 3, 0) * 30;
+    225 + Math.min(Math.max(seriesConfig.length - 3, 0), 3) * 30;
   const controlsHiddenHeight = 100;
   const [controlsHeight, setControlsHeight] = useState(
     getControlsVisibleHeight()
@@ -228,7 +228,7 @@ const MultilineControl = props => {
         isVisible={controlsVisible}
         toggleHideCallback={toggleHideControlsTabs}
       >
-        <ControlsContent tag="tab-series" tabname="Series Select">
+        <ControlsContent tag="tab-series" tabname="Series">
           <MultiSeriesSelect
             value={selectedSeriesLabel}
             dispatchClose={handleSelectClose}

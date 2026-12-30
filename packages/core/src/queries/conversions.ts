@@ -41,7 +41,7 @@ const TABLE: Record<string, Entry> = {
   m3: { ip: 'ft3', convert: factor(35.3147) },
   'm/s': { ip: 'fpm', convert: factor(196.85) },
   'm2/s': { ip: 'ft2/s', convert: factor(10.7639) },
-  J: { ip: 'btu', convert: factor(0.000947817) },
+  J: { ip: 'Btu', convert: factor(0.000947817) },
   'J/kg': { ip: 'Btu/lb', convert: factor(0.000429923) },
   kg: { ip: 'lb', convert: factor(2.20462) },
   'kg/s': { ip: 'lb/s', convert: factor(2.20462) },

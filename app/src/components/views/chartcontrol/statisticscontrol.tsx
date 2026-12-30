@@ -133,7 +133,7 @@ const StatisticsControl = props => {
         isVisible={controlsVisible}
         toggleHideCallback={toggleHideControlsTabs}
       >
-        <ControlsContent tag="tab-series" tabname="Series Select">
+        <ControlsContent tag="tab-series" tabname="Series">
           <MultiSeriesSelect
             value={selectedSeriesLabel}
             seriesCallback={handleSeriesSelect}

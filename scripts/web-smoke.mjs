@@ -114,18 +114,18 @@ for (const c of CASES) {
 
     // FILES -> Load Files opens our hidden <input type=file>; Playwright
     // intercepts it as a filechooser.
-    await page.getByText('FILES', { exact: true }).click();
+    await page.getByRole('button', { name: /^.?\s*files/i }).click();
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
-      page.getByRole('menuitem', { name: 'Load Files' }).click()
+      page.getByRole('menuitem', { name: 'Load files' }).click()
     ]);
     await chooser.setFiles(c.files);
 
     await page.getByText('Multiline', { exact: true }).waitFor({ timeout: 120000 });
     try {
-      await page.getByText('Loaded Files').waitFor({ timeout: 10000 });
+      await page.getByText('Loaded files').waitFor({ timeout: 10000 });
       await page.keyboard.press('Escape');
-      await page.getByText('Loaded Files').waitFor({ state: 'hidden', timeout: 5000 });
+      await page.getByText('Loaded files').waitFor({ state: 'hidden', timeout: 5000 });
     } catch { /* no modal — fine */ }
 
     await page.getByText('Multiline', { exact: true }).click();

@@ -136,6 +136,7 @@ const ScatterControl = props => {
 
   const seriesLoad = (key, label, viewID, dimension) => {
     const dim = dimension.toUpperCase();
+    if (!key && !selectedSeries[dim]) return;
     const selectedSeriesObj = {
       X: selectedXSeries,
       Y: selectedYSeries,
@@ -151,10 +152,15 @@ const ScatterControl = props => {
     };
     selectedSeriesLabelObj[dim] = label;
     props.actions.changeSelectedSeriesLabel(selectedSeriesLabelObj, viewID);
+    if (!key) {
+      props.actions.removeFromLoadedArray(dim, viewID);
+      return;
+    }
     props.actions.addKeyToQueue(dim, viewID);
     getSeries(key).then(d => {
       props.actions.addToLoadedArray(dim, d, viewID);
       props.actions.removeKeyFromQueue(dim, viewID);
+      props.actions.setLoadingFromFile(false);
       let [min, max] = getMaxMin(d);
 
       if (dim == 'X') {
@@ -251,24 +257,25 @@ const ScatterControl = props => {
         isVisible={controlsVisible}
         toggleHideCallback={toggleHideControlsTabs}
       >
-        <ControlsContent tag="tab-series" tabname="Series Select">
+        <ControlsContent tag="tab-series" tabname="Series">
           <SeriesSelect
             value={selectedXSeriesLabel}
             seriesCallback={handleXSeriesSelect}
             series={optionArray}
-            title={'Select X Series'}
+            title={'Select X series'}
           />
           <SeriesSelect
             value={selectedYSeriesLabel}
             seriesCallback={handleYSeriesSelect}
             series={optionArray}
-            title={'Select Y Series'}
+            title={'Select Y series'}
           />
           <SeriesSelect
             value={selectedZSeriesLabel}
             seriesCallback={handleZSeriesSelect}
             series={optionArray}
-            title={'Select Color Series'}
+            title={'Select color series (optional)'}
+            clearable={true}
           />
         </ControlsContent>
 

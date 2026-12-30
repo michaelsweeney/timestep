@@ -112,7 +112,7 @@ const driver = page => {
     settled: async () => {
       let prev;
       for (let i = 0; i < 40; i++) {
-        await page.waitForTimeout(150);
+        await page.waitForTimeout(100);
         const now = await d.painted() + (await page.locator('body').innerText());
         if (now === prev) return;
         prev = now;
@@ -140,7 +140,7 @@ const CASES = {
     await d.pick(HEATING);
     const both = await d.painted();
     await d.tab('Legend');
-    const swatches = d.page.locator('td div:empty');
+    const swatches = d.page.locator('[data-legend-row] [aria-pressed]');
     await swatches.nth(0).click();
     await d.settled();
     const one = await d.painted();
@@ -158,7 +158,7 @@ const CASES = {
     await d.pick(COOLING);
     await d.pick(HEATING);
     await d.tab('Legend');
-    await d.page.locator('td', { hasText: /^(X|×)$/ }).first().click();
+    await d.page.getByTitle('Remove series').first().click();
     await d.settled();
     await d.tab(/^series/i);
     const picker = await d.page.locator('[role=combobox]:visible').innerText();
@@ -171,7 +171,7 @@ const CASES = {
     await d.pick(COOLING);
     await d.pick(HEATING);
     await d.tab('Legend');
-    await d.page.locator('td div:empty').first().click();
+    await d.page.locator('[data-legend-row] [aria-pressed]').first().click();
     await d.settled();
     const box = await d.page.locator('.hover-rect').boundingBox();
     await d.page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
@@ -190,7 +190,7 @@ const CASES = {
     await d.settled();
     const labels = await d.page.locator('.y-axis-text').allTextContents();
     assert(labels.every(l => /^btu$/i.test(l)), `axis units after IP: ${labels}`);
-    const legend = await d.page.locator('table:visible').innerText();
+    const legend = (await d.page.locator('[data-legend-row]').allInnerTexts()).join();
     assert(/btu/i.test(legend) && !legend.includes('(J)'), `legend after IP: ${legend}`);
     assert(legend.includes('Y2'), 'the axis choice was lost');
     await d.tab(/^series/i);
@@ -272,6 +272,166 @@ const CASES = {
     await d.pick(HEATING, 1);
     await d.pick(ZERO, 2);
     assert(/\b0 J/.test(await hover('.brush .overlay')), 'scatter hover shows no value');
+  },
+
+  'scatter: draws only with X and Y, and the color can be taken off': async d => {
+    await d.chart('Scatter');
+    await d.pick(COOLING);
+    assert(/select a Y series/i.test(await d.text()), 'one axis alone draws a chart');
+    await d.pick(HEATING, 1);
+    const legend = d.page.locator('.clr-rect');
+    assert(!(await legend.isVisible()), 'a color legend with no color series');
+    await d.pick(COIL, 2);
+    assert(await legend.isVisible(), 'no color legend for a color series');
+    await d.page.locator('[role=combobox]:visible').nth(2).hover();
+    await d.page.getByTitle('Clear').click();
+    await d.settled();
+    assert(!(await legend.isVisible()), 'the color series cannot be removed');
+    assert((await d.painted()) > 0, 'removing the color removed the chart');
+  },
+
+  'scatter: a zoom does not outlive SI/IP': async d => {
+    await d.chart('Scatter');
+    await d.pick(COOLING);
+    await d.pick(HEATING, 1);
+    const ticks = () => d.page.locator('.xaxisg .tick text').allTextContents();
+    await d.units('IP');
+    await d.settled();
+    const whole = (await ticks()).join();
+    await d.units('SI');
+    await d.settled();
+    const si = (await ticks()).join();
+    const box = await d.page.locator('.brush .overlay').boundingBox();
+    await d.page.mouse.move(box.x + 50, box.y + 50);
+    await d.page.mouse.down();
+    await d.page.mouse.move(box.x + 250, box.y + 200, { steps: 4 });
+    await d.page.mouse.up();
+    await d.settled();
+    assert((await ticks()).join() !== si, 'dragging a box did not zoom');
+    await d.units('IP');
+    await d.settled();
+    assert((await ticks()).join() === whole, `x axis after IP: ${await ticks()}`);
+  },
+
+  'histogram: the bin slider starts at the bins shown and answers the keyboard': async d => {
+    await d.chart('Histogram');
+    await d.pick(COOLING);
+    await d.tab('Options');
+    const thumb = d.page.locator('[role=slider]:visible').first();
+    assert((await thumb.getAttribute('aria-valuenow')) === '20', 'the slider and the label disagree');
+    await thumb.focus();
+    await d.page.keyboard.press('ArrowRight');
+    assert(/bins: 21/i.test(await d.text()), 'the arrow key does not change the bins');
+  },
+
+  'files: File info opens from the keyboard and has a Close button': async d => {
+    await d.page.getByRole('button', { name: /files/i }).click();
+    await d.page.getByRole('menuitem', { name: 'File info' }).focus();
+    await d.page.keyboard.press('Enter');
+    await d.page.getByText('Loaded files').waitFor();
+    await d.page.getByRole('button', { name: 'Close', exact: true }).click();
+    await d.page.getByText('Loaded files').waitFor({ state: 'hidden' });
+  },
+
+  'linked panes: a zoom shows in the other pane, and links are only offered where they work': async d => {
+    await d.pick(COOLING);
+    await d.page.getByRole('button', { name: /split chart/i }).click();
+    await d.settled();
+    const overview = i => d.page.locator('.contextg .brush').nth(i);
+    const box = await overview(0).locator('.overlay').boundingBox();
+    await d.page.mouse.move(box.x + 60, box.y + 10);
+    await d.page.mouse.down();
+    await d.page.mouse.move(box.x + 160, box.y + 10, { steps: 5 });
+    await d.page.mouse.up();
+    await d.settled();
+    const width = i => overview(i).locator('.selection').getAttribute('width').then(Number);
+    assert(Math.abs((await width(0)) - 100) < 2, `dragged 100 px, overview shows ${await width(0)}`);
+    assert(Math.abs((await width(1)) - (await width(0))) < 1, `other overview shows ${await width(1)}`);
+    const axis = i => d.page.locator('.xaxisg').nth(i).textContent();
+    assert((await axis(0)) === (await axis(1)), 'the two time axes differ');
+    assert((await d.page.getByTitle(/^Linked/).count()) === 2, 'no link button on line charts');
+    await d.chart('Scatter');
+    assert((await d.page.getByTitle(/^Linked/).count()) === 1, 'a scatter offers a link');
+  },
+
+  ...Object.fromEntries(Object.entries({
+    Multiline: [COIL], Heatmap: [COIL], Histogram: [COIL], Scatter: [COIL, COOLING, HEATING], Statistics: [COIL]
+  }).map(([type, series]) => [
+    `layout: no text collides or is cut off in two narrow ${type} panes`,
+    async d => {
+      await d.page.setViewportSize({ width: 900, height: 800 });
+      await d.chart(type);
+      await d.settled();
+      for (let i = 0; i < series.length; i++) await d.pick(series[i], type === 'Scatter' ? i : 0);
+      await d.page.getByRole('button', { name: /split chart/i }).click();
+      await d.settled();
+      const problems = await d.page.evaluate(() => {
+        const texts = [...document.querySelectorAll('svg text')]
+          .map(el => ({ el, box: el.getBoundingClientRect(), svg: el.closest('svg').getBoundingClientRect() }))
+          .filter(t => t.box.width > 0);
+        const say = t => t.el.textContent.slice(0, 30);
+        const out = texts
+          .filter(t => t.box.left < t.svg.left || t.box.right > t.svg.right || t.box.top < t.svg.top || t.box.bottom > t.svg.bottom)
+          .map(t => `cut off: ${say(t)}`);
+        texts.forEach((a, i) =>
+          texts.slice(i + 1).forEach(b => {
+            const x = Math.min(a.box.right, b.box.right) - Math.max(a.box.left, b.box.left);
+            const y = Math.min(a.box.bottom, b.box.bottom) - Math.max(a.box.top, b.box.top);
+            if (x > 1 && y > 3) out.push(`${say(a)} on ${say(b)}`);
+          })
+        );
+        const panes = [...document.querySelectorAll('[data-pane]')];
+        panes.forEach(p => {
+          if (p.scrollWidth > p.clientWidth) out.push('pane wider than its box');
+        });
+        return out;
+      });
+      assert(problems.length === 0, problems.slice(0, 3).join('; '));
+    }
+  ])),
+
+  'layout: the divider stops before it hides the pane buttons': async d => {
+    await d.page.setViewportSize({ width: 900, height: 800 });
+    await d.page.getByRole('button', { name: /split chart/i }).click();
+    const bar = await d.page.getByRole('separator').boundingBox();
+    await d.page.mouse.move(bar.x + 4, 300);
+    await d.page.mouse.down();
+    await d.page.mouse.move(100, 300, { steps: 4 });
+    await d.page.mouse.up();
+    const close = await d.page.getByTitle('Close pane').first().boundingBox();
+    const moved = await d.page.getByRole('separator').boundingBox();
+    assert(close.x + close.width <= moved.x, 'the close button is past the divider');
+  },
+
+  'session: a saved session comes back, twice': async d => {
+    await d.chart('Scatter');
+    await d.pick(COOLING);
+    await d.pick(HEATING, 1);
+    await d.page.getByRole('button', { name: /split chart/i }).click();
+    await d.settled();
+    await d.page.locator('select[title="Chart type"]').nth(1).selectOption('Heatmap');
+    await d.settled();
+    await d.page.getByRole('button', { name: /files/i }).click();
+    const [saved] = await Promise.all([
+      d.page.waitForEvent('download'),
+      d.page.getByRole('menuitem', { name: 'Save session' }).click()
+    ]);
+    const file = path.join(TMP, 'saved.tss');
+    await saved.saveAs(file);
+    for (const round of ['first', 'second']) {
+      await d.page.getByRole('button', { name: /files/i }).click();
+      const [chooser] = await Promise.all([
+        d.page.waitForEvent('filechooser'),
+        d.page.getByRole('menuitem', { name: 'Load session' }).click()
+      ]);
+      await chooser.setFiles(file);
+      await d.page.getByText('Loaded files').waitFor();
+      await d.page.keyboard.press('Escape');
+      await d.settled();
+      assert((await d.painted()) > 0, `${round} load: the scatter is not drawn`);
+      const busy = await d.page.getByRole('progressbar').evaluateAll(els => els.filter(e => getComputedStyle(e).visibility === 'visible').length);
+      assert(busy === 0, `${round} load: ${busy} pane(s) still loading`);
+    }
   }
 };
 
@@ -320,9 +480,9 @@ async function runCase(name, run) {
   await page.close();
 }
 
-// Four pages at a time in the one browser.
+// Six pages at a time in the one browser.
 await Promise.all(
-  Array.from({ length: 4 }, async () => {
+  Array.from({ length: 6 }, async () => {
     for (let next = queue.shift(); next; next = queue.shift()) await runCase(...next);
   })
 );

@@ -8,6 +8,7 @@ import { formatDate, formatDomain } from 'src/format';
 import { D3Container } from './d3container';
 import { heatmapdims } from './chartdimensions';
 import { heatmapXConfig } from './heatmaprange';
+import { fitText, thinLabels } from './labels';
 import { NoSelectionContainer } from './noselectioncontainer';
 import { getSeriesKeys } from 'src/sql';
 
@@ -198,7 +199,8 @@ const HeatmapCanvas = props => {
         .join('g')
         .attr('class', 'x-axis-g')
         .attr('transform', `translate(${margins.l}, ${margins.t + plotheight})`)
-        .call(xAxis);
+        .call(xAxis)
+        .call(thinLabels, i => xticks[i].designDay);
 
       const yaxisg = svg
         .selectAll('.y-axis-g')
@@ -206,7 +208,8 @@ const HeatmapCanvas = props => {
         .join('g')
         .attr('class', 'y-axis-g')
         .attr('transform', `translate(${margins.l}, ${margins.t})`)
-        .call(yAxis);
+        .call(yAxis)
+        .call(thinLabels);
 
       /* LABELS AND TITLES */
       const xlabelg = svg
@@ -226,7 +229,7 @@ const HeatmapCanvas = props => {
         .join('text')
         .attr('text-anchor', 'middle')
         .attr('class', 'x-axis-text axis-text')
-        .text('Time of Year');
+        .text('Time of year');
 
       const ylabelg = svg
         .selectAll('.ylabelg')
@@ -245,7 +248,7 @@ const HeatmapCanvas = props => {
         .join('text')
         .attr('class', 'y-axis-text axis-text')
         .attr('text-anchor', 'middle')
-        .text('Hour of Day');
+        .text('Hour of day');
 
       const legendlabelg = svg
         .selectAll('.legendlabelg')
@@ -284,7 +287,8 @@ const HeatmapCanvas = props => {
         .join('text')
         .attr('class', 'title-text')
         .attr('text-anchor', 'middle')
-        .text(() => title);
+        .text(() => title)
+        .call(fitText, 2 * (margins.l + plotwidth / 2) - 24);
 
       /* TOOLTIP */
 
@@ -391,7 +395,9 @@ const HeatmapCanvas = props => {
           .style('transition', 'left 100ms, top 100ms')
           .html(() => {
             return `
-            <div>Time: ${formatDate(closest.time)}</div>
+            <div>Time: ${formatDate(closest.time)}${
+              closest.design_day ? ' (design day)' : ''
+            }</div>
             <div>Value: ${clrAxisFormat(closest[valkey])} ${
               closest[unitkey]
             }</div>

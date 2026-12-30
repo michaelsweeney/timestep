@@ -93,9 +93,9 @@ const SettingsMenu = props => {
         </MenuItem>
         <Divider />
         <MenuItem onClick={link(REPO)}>View on GitHub</MenuItem>
-        <MenuItem onClick={link(`${REPO}/issues`)}>Report an Issue</MenuItem>
+        <MenuItem onClick={link(`${REPO}/issues`)}>Report an issue</MenuItem>
         <MenuItem onClick={link(`${REPO}/releases/latest`)}>
-          Latest Release
+          Latest release
         </MenuItem>
         <Divider />
         <MenuItem
@@ -104,7 +104,7 @@ const SettingsMenu = props => {
             handleClose();
           }}
         >
-          About timestep
+          About Timestep
         </MenuItem>
       </Menu>
       <AboutDialog open={aboutOpen} onClose={() => setAboutOpen(false)} />

@@ -157,7 +157,7 @@ const CopySave = props => {
       <Tooltip
         disableFocusListener
         disableTouchListener
-        title="Copy to Clipboard"
+        title="Copy to clipboard"
       >
         <span>
           <Button

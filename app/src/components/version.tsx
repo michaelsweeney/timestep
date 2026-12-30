@@ -1,44 +1,29 @@
 import React from 'react';
 import { makeStyles } from '@material-ui/core/styles';
-import { Typography } from '@material-ui/core';
 import { connect } from 'src/store';
 
 const useStyles = makeStyles(
   {
     root: {
-      textAlign: 'right',
-      position: 'absolute',
-      bottom: 10,
-      right: 30,
-      color: 'var(--ink-faint)',
-      fontFamily: 'var(--mono)',
-      fontSize: 11,
-      fontWeight: 400,
-      height: 25,
-      width: 25
-    },
-    inner: {}
+      flex: 'none',
+      alignSelf: 'flex-end',
+      // sits on the wordmark's baseline
+      marginBottom: 20,
+      marginLeft: -8,
+      marginRight: 12,
+      fontSize: 12,
+      lineHeight: 1,
+      color: 'var(--ink-dim)'
+    }
   },
-  {
-    name: 'version'
-  }
+  { name: 'version' }
 );
 
 const Version = props => {
   const classes = useStyles();
-  const { version } = props;
-
-  return (
-    <div className={classes.root}>
-      <div className={classes.inner}>{version}</div>
-    </div>
-  );
+  return <span className={classes.root}>{props.version}</span>;
 };
 
-const mappedState = state => {
-  return {
-    version: state.session.version
-    // units: state.session.units
-  };
-};
-export default connect(mappedState)(Version);
+const mapStateToProps = state => ({ version: state.session.version });
+
+export default connect(mapStateToProps)(Version);

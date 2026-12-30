@@ -137,8 +137,8 @@ for (const c of CASES) {
     await page.waitForTimeout(400);
 
     // "Load Files" lives inside the FILES menu
-    await page.getByText('FILES', { exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Load Files' }).click();
+    await page.getByRole('button', { name: /^.?\s*files/i }).click();
+    await page.getByRole('menuitem', { name: 'Load files' }).click();
     // sidebar replaces the landing page once files land (eso conversion
     // can take a while on first run)
     await page.getByText('Multiline', { exact: true }).waitFor({ timeout: 120000 });
@@ -146,9 +146,9 @@ for (const c of CASES) {
     // the app auto-opens a "Loaded Files" summary modal once the file
     // summary query lands — dismiss it before driving the sidebar
     try {
-      await page.getByText('Loaded Files').waitFor({ timeout: 10000 });
+      await page.getByText('Loaded files').waitFor({ timeout: 10000 });
       await page.keyboard.press('Escape');
-      await page.getByText('Loaded Files').waitFor({ state: 'hidden', timeout: 5000 });
+      await page.getByText('Loaded files').waitFor({ state: 'hidden', timeout: 5000 });
     } catch { /* no modal (e.g. empty outputs) — fine */ }
 
     await page.getByText(c.view || 'Multiline', { exact: true }).click();
@@ -205,13 +205,13 @@ for (const c of CASES) {
     }, [sqlFile]);
     await page.keyboard.press('Escape');
     await page.waitForTimeout(400);
-    await page.getByText('FILES', { exact: true }).click();
-    await page.getByRole('menuitem', { name: 'Load Files' }).click();
+    await page.getByRole('button', { name: /^.?\s*files/i }).click();
+    await page.getByRole('menuitem', { name: 'Load files' }).click();
     await page.getByText('Multiline', { exact: true }).waitFor({ timeout: 120000 });
     try {
-      await page.getByText('Loaded Files').waitFor({ timeout: 10000 });
+      await page.getByText('Loaded files').waitFor({ timeout: 10000 });
       await page.keyboard.press('Escape');
-      await page.getByText('Loaded Files').waitFor({ state: 'hidden', timeout: 5000 });
+      await page.getByText('Loaded files').waitFor({ state: 'hidden', timeout: 5000 });
     } catch {}
     await page.getByText('Multiline', { exact: true }).click();
     await page.getByRole('combobox').first().click();
@@ -224,7 +224,7 @@ for (const c of CASES) {
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showSaveDialog = async () => ({ canceled: false, filePath });
     }, tss);
-    await page.getByText('FILES', { exact: true }).click();
+    await page.getByRole('button', { name: /^.?\s*files/i }).click();
     await page.getByText('Save Session', { exact: true }).click();
     await page.waitForTimeout(800);
     await page.keyboard.press('Escape');
@@ -239,7 +239,7 @@ for (const c of CASES) {
     await app.evaluate(({ dialog }, filePath) => {
       dialog.showOpenDialog = async () => ({ canceled: false, filePaths: [filePath] });
     }, tss);
-    await page.getByText('FILES', { exact: true }).click();
+    await page.getByRole('button', { name: /^.?\s*files/i }).click();
     await page.getByText('Load Session', { exact: true }).click();
     await page.waitForTimeout(500);
     await page.keyboard.press('Escape');

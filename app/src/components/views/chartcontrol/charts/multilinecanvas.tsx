@@ -3,6 +3,7 @@ import { formatDomain, formatDate, formatInt } from 'src/format';
 import { getSeriesKeys } from 'src/sql';
 import { D3Container } from './d3container';
 import { multilinedims } from './chartdimensions';
+import { thinLabels } from './labels';
 import { NoSelectionContainer } from './noselectioncontainer';
 
 import {
@@ -19,6 +20,7 @@ import {
   event,
   zoomIdentity,
   line,
+  brushSelection,
   brushX,
   zoom
 } from 'd3';
@@ -293,7 +295,8 @@ const MultilineCanvas = props => {
             contextheight +
             contextmargins.t})`
         )
-        .call(contextXAxis);
+        .call(contextXAxis)
+        .call(thinLabels);
 
       const xaxisg = svg
         .selectAll('.xaxisg')
@@ -301,7 +304,8 @@ const MultilineCanvas = props => {
         .join('g')
         .attr('class', 'xaxisg')
         .attr('transform', `translate(${margins.l},${margins.t + plotheight})`)
-        .call(xAxis);
+        .call(xAxis)
+        .call(thinLabels);
 
       const yaxis1g = svg
         .selectAll('.yaxis1g')
@@ -318,12 +322,12 @@ const MultilineCanvas = props => {
         .attr('transform', `translate(${margins.l + plotwidth},${margins.t})`);
 
       if (yconfig.y1.active || !yconfig.y2.active) {
-        yaxis1g.call(yAxis1);
+        yaxis1g.call(yAxis1).call(thinLabels);
       } else {
         svg.selectAll('.yaxis1g').remove();
       }
       if (yconfig.y2.active) {
-        yaxis2g.call(yAxis2);
+        yaxis2g.call(yAxis2).call(thinLabels);
       } else {
         svg.selectAll('.yaxis2g').remove();
       }
@@ -712,7 +716,8 @@ const MultilineCanvas = props => {
       }
 
       function brushed() {
-        if (event.sourceEvent && event.sourceEvent.type === 'zoom') return; // ignore brush-by-zoom
+        // only a person's drag: not brush-by-zoom, not showing a linked zoom
+        if (!event.sourceEvent || event.sourceEvent.type === 'zoom') return;
         var s = event.selection || contextXScale.range();
         let xdomain = s.map(contextXScale.invert, contextXScale);
         xScale.domain(xdomain);
@@ -724,7 +729,7 @@ const MultilineCanvas = props => {
             return lineY2(d);
           }
         });
-        xaxisg.call(xAxis);
+        xaxisg.call(xAxis).call(thinLabels);
         hoverg
           .select('.hover-rect')
           .call(
@@ -748,7 +753,7 @@ const MultilineCanvas = props => {
             return lineY2(d);
           }
         });
-        xaxisg.call(xAxis);
+        xaxisg.call(xAxis).call(thinLabels);
         contextg
           .select('.brush')
           .call(brush.move, xScale.range().map(t.invertX, t));
@@ -777,6 +782,27 @@ const MultilineCanvas = props => {
         .on('mouseout', mouseOut)
         .on('mouseover', mouseOver)
         .call(zoomFunc);
+
+      // A zoom made in another linked pane: show it in this overview, and let
+      // this pane's own zooming carry on from it.
+      const brushg = contextg.select('.brush');
+      const drawn = brushSelection(brushg.node());
+      const shown = xdomain.map(contextXScale);
+      const isWhole = shown[0] <= 0.5 && shown[1] >= plotwidth - 0.5;
+      const differs = drawn
+        ? drawn.some((x, i) => Math.abs(x - shown[i]) > 0.5)
+        : !isWhole;
+      if (differs) {
+        brushg.call(brush.move, isWhole ? null : shown);
+        hoverg
+          .select('.hover-rect')
+          .property(
+            '__zoom',
+            zoomIdentity
+              .scale(plotwidth / (shown[1] - shown[0]))
+              .translate(-shown[0], 0)
+          );
+      }
 
       cursorApi.current = { drawCursorAtTime, hideCursor: hideHover };
     }

@@ -12,7 +12,7 @@ const useStyles = makeStyles(
       fontSize: 20,
       marginBottom: 10,
       fontFamily: 'var(--sans)',
-      fontWeight: 600,
+      fontWeight: 500,
       color: 'var(--ink)'
     },
     maintext: {
@@ -38,7 +38,7 @@ const NoSelectionContainer = props => {
         <div className={classes.title}>No data selected</div>
 
         <div className={classes.maintext}>
-          Select series info from below to view
+          {props.hint || 'Select a series below to display a chart.'}
         </div>
       </div>
     </div>

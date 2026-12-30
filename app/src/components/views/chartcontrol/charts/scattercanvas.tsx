@@ -16,12 +16,13 @@ import { formatDomain, formatDate, idealSplit } from 'src/format';
 import { getSeriesKeys } from 'src/sql';
 import { D3Container } from './d3container';
 import { scatterdims } from './chartdimensions';
+import { fitText, thinLabels } from './labels';
 import { NoSelectionContainer } from './noselectioncontainer';
 import { token } from './themetokens';
 
 const ScatterCanvas = props => {
   const container = useRef(null);
-  const [zoomDomain, setZoomDomain] = useState(null); // { x, y } when zoomed
+  const [zoomDomain, setZoomDomain] = useState<any>(null); // { x, y } when zoomed
 
   const {
     files,
@@ -52,9 +53,9 @@ const ScatterCanvas = props => {
   let y_label_array = idealSplit(
     yseries[0] ? yseries[0][seriesKeys.name] : '-'
   );
-  let z_label_array = idealSplit(
-    zseries[0] ? zseries[0][seriesKeys.name] : '-'
-  );
+  let z_label_array = zseries[0]
+    ? idealSplit(zseries[0][seriesKeys.name])
+    : [];
 
   const plot_title = '';
 
@@ -99,7 +100,10 @@ const ScatterCanvas = props => {
 
     /* DIMENSIONS */
 
-    const { labelmargins, margins } = scatterdims;
+    const { labelmargins } = scatterdims;
+    const hasColor = zseries.length > 0;
+    // the right margin holds the color legend
+    const margins = { ...scatterdims.margins, ...(hasColor ? {} : { r: 40 }) };
 
     const labeltextoffset = 20;
 
@@ -271,7 +275,8 @@ const ScatterCanvas = props => {
         .join('g')
         .attr('class', 'xaxisg')
         .attr('transform', `translate(${margins.l},${plotheight + margins.t})`)
-        .call(xAxis);
+        .call(xAxis)
+        .call(thinLabels);
 
       const yAxis = axisLeft(yScale).tickFormat(yAxisFormat);
       const yaxisg = svg
@@ -280,7 +285,8 @@ const ScatterCanvas = props => {
         .join('g')
         .attr('class', 'yaxisg')
         .attr('transform', `translate(${margins.l},${margins.t})`)
-        .call(yAxis);
+        .call(yAxis)
+        .call(thinLabels);
 
       /* LABELS AND TITLES */
 
@@ -303,6 +309,7 @@ const ScatterCanvas = props => {
         .attr('text-anchor', 'middle')
         .attr('class', 'x-axis-text axis-text')
         .text(d => d)
+        .call(fitText, plotwidth)
         .attr('y', (d, i) => i * labeltextoffset);
 
       const ylabelg = svg
@@ -323,6 +330,7 @@ const ScatterCanvas = props => {
         .attr('class', 'y-axis-text axis-text')
         .attr('text-anchor', 'middle')
         .text(d => d)
+        .call(fitText, plotheight)
         .attr('y', (d, i) => i * labeltextoffset);
 
       const legendlabelg = svg
@@ -344,6 +352,7 @@ const ScatterCanvas = props => {
         .attr('class', 'z-axis-text axis-text')
         .attr('text-anchor', 'middle')
         .text(d => d)
+        .call(fitText, plotheight)
         .attr('y', (d, i) => i * labeltextoffset);
 
       const titleg = svg
@@ -439,7 +448,7 @@ const ScatterCanvas = props => {
             colorlegendheight / 2})`
         );
 
-      legendg.call(colorLegendAxis);
+      legendg.style('display', hasColor ? null : 'none').call(colorLegendAxis);
       legendg
         .selectAll('.clr-rect')
         .data([0])
@@ -525,9 +534,13 @@ const ScatterCanvas = props => {
           .html(() => {
             return `
           <div class='tooltip-time'>${formatDate(closest.time)}</div>
-          <div>x: ${xAxisFormat(closest.x)} ${xunits}</div>
-          <div>y: ${yAxisFormat(closest.y)} ${yunits}</div>
-          <div>color: ${clrAxisFormat(closest.z)} ${zunits}</div>
+          <div>X: ${xAxisFormat(closest.x)} ${xunits}</div>
+          <div>Y: ${yAxisFormat(closest.y)} ${yunits}</div>
+          ${
+            hasColor
+              ? `<div>Color: ${clrAxisFormat(closest.z)} ${zunits}</div>`
+              : ''
+          }
         `;
           });
       }
@@ -571,8 +584,18 @@ const ScatterCanvas = props => {
       }
     }
   };
-  if (xseries.length == 0 && yseries.length == 0 && zseries.length == 0) {
-    return <NoSelectionContainer plotdims={props.plotdims} />;
+  if (xseries.length == 0 || yseries.length == 0) {
+    const missing = ['X', 'Y'].filter(
+      (_, i) => [xseries, yseries][i].length == 0
+    );
+    return (
+      <NoSelectionContainer
+        plotdims={props.plotdims}
+        hint={`Select ${
+          missing.length == 2 ? 'an X and a Y' : `${missing[0] == 'X' ? 'an' : 'a'} ${missing[0]}`
+        } series below to display a chart.`}
+      />
+    );
   } else {
     return <D3Container refcontainer={container}></D3Container>;
   }

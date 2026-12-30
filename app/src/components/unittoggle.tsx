@@ -22,9 +22,9 @@ const useStyles = makeStyles(
       border: 0,
       background: 'transparent',
       color: 'var(--ink-dim)',
-      fontFamily: 'var(--mono)',
-      fontWeight: 600,
-      fontSize: 15,
+      fontFamily: 'var(--sans)',
+      fontWeight: 500,
+      fontSize: 14,
       lineHeight: 1,
       padding: '0 16px',
       transition: 'background .12s, color .12s',
@@ -33,8 +33,8 @@ const useStyles = makeStyles(
     },
     on: {
       background: 'var(--accent)',
-      color: 'var(--bg)',
-      '&:hover': { color: 'var(--bg)' }
+      color: 'var(--on-accent)',
+      '&:hover': { color: 'var(--on-accent)' }
     }
   },
   { name: 'unit-toggle' }

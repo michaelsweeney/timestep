@@ -9,20 +9,28 @@ import { connect } from 'src/store';
 import { INTERVALS, intervalLabel } from './intervals';
 
 // Per-pane header — the single place a pane's chart is configured:
-//   PANE N · [chart-type ▾] · [interval ▾]            [Options] [Export]
+//   Pane N  [chart-type ▾] [interval ▾]            [Options] [Export]
 // Chart-type + interval are per-view and dispatch on this pane's viewID; the
 // pane's series/options/export live in its own bottom strip. Flat token-styled
 // native selects so they don't read as Material.
 const CHART_TYPES = ['Heatmap', 'Multiline', 'Scatter', 'Histogram', 'Statistics'];
 
+// The charts that can be linked, and what a link does for each.
+const LINKS = {
+  Multiline: 'hover and zoom are shared with',
+  Heatmap: 'hover is shared with'
+};
+
+export const PANE_HEADER_HEIGHT = 34;
+
 const useStyles = makeStyles(
   {
     head: {
       flex: 'none',
-      height: 34,
+      height: PANE_HEADER_HEIGHT,
       display: 'flex',
       alignItems: 'center',
-      gap: 8,
+      gap: '8px',
       padding: '0 12px',
       boxSizing: 'border-box',
       borderBottom: '1px solid var(--hairline)',
@@ -30,30 +38,27 @@ const useStyles = makeStyles(
     },
     label: {
       fontFamily: 'var(--sans)',
-      fontWeight: 600,
-      fontSize: 11,
+      fontWeight: 500,
+      fontSize: 12,
       lineHeight: 1,
-      letterSpacing: '0.16em',
-      textTransform: 'uppercase',
-      color: 'var(--ink-faint)',
+      color: 'var(--ink-dim)',
       whiteSpace: 'nowrap',
       flex: 'none'
     },
-    sep: { color: 'var(--ink-faint)', flex: 'none' },
-    // Flat token-styled native selects. EnergyPlus-y values, but these are the
-    // chart's own config labels → keep them sans, accent text to read as active.
+    // Flat token-styled native selects.
     select: {
       appearance: 'none',
       cursor: 'pointer',
       background: 'var(--panel-2)',
-      color: 'var(--accent)',
+      color: 'var(--ink)',
       border: '1px solid var(--hairline-2)',
       borderRadius: 4,
       fontFamily: 'var(--sans)',
-      fontWeight: 600,
-      fontSize: 12,
+      fontWeight: 500,
+      fontSize: 14,
       lineHeight: 1,
-      padding: '5px 22px 5px 8px',
+      height: 26,
+      padding: '0 22px 0 8px',
       // chevron drawn with a background gradient so we don't ship an icon
       backgroundImage:
         'linear-gradient(45deg, transparent 50%, var(--ink-dim) 50%), linear-gradient(135deg, var(--ink-dim) 50%, transparent 50%)',
@@ -65,8 +70,9 @@ const useStyles = makeStyles(
       '&:hover': { borderColor: 'var(--accent)' },
       '&:focus': { outline: 'none', borderColor: 'var(--accent)' }
     },
-    intervalSelect: { color: 'var(--ink)', fontWeight: 500 },
-    tools: { marginLeft: 'auto', display: 'flex', gap: 6, flex: 'none' },
+    // gives way first in a narrow pane
+    intervalSelect: { minWidth: 0, textOverflow: 'ellipsis' },
+    tools: { marginLeft: 'auto', display: 'flex', gap: '4px', flex: 'none' },
     iconbtn: {
       appearance: 'none',
       cursor: 'pointer',
@@ -164,7 +170,6 @@ const PaneHeader = props => {
   return (
     <div className={classes.head} onClick={e => e.stopPropagation()}>
       <span className={classes.label}>Pane {paneIndex + 1}</span>
-      <span className={classes.sep}>·</span>
       <select
         className={classes.select}
         value={chartType}
@@ -177,7 +182,6 @@ const PaneHeader = props => {
           </option>
         ))}
       </select>
-      <span className={classes.sep}>·</span>
       <select
         className={classes.select + ' ' + classes.intervalSelect}
         value={timestepType}
@@ -185,19 +189,19 @@ const PaneHeader = props => {
         title="Interval"
       >
         {INTERVALS.map(t => (
-          <option key={t} value={t}>
+          <option key={t} value={t} disabled={intervalCounts[t] === 0}>
             {intervalLabel(t, intervalCounts)}
           </option>
         ))}
       </select>
       <div className={classes.tools}>
-        {multiPane && (
+        {multiPane && LINKS[chartType] && (
           <button
             className={classes.iconbtn + (isLinked ? ' ' + classes.linkOn : '')}
             title={
               isLinked
-                ? 'Linked — hover & zoom sync with other panes'
-                : 'Unlinked — independent hover & zoom'
+                ? `Linked: ${LINKS[chartType]} other linked panes`
+                : 'Not linked to other panes'
             }
             onClick={stop(toggleLinked)}
           >
@@ -208,13 +212,15 @@ const PaneHeader = props => {
             )}
           </button>
         )}
-        <button
-          className={classes.iconbtn}
-          title="Options"
-          onClick={stop(onOptions)}
-        >
-          <TuneIcon style={{ fontSize: 16 }} />
-        </button>
+        {chartType !== 'Statistics' && (
+          <button
+            className={classes.iconbtn}
+            title="Options"
+            onClick={stop(onOptions)}
+          >
+            <TuneIcon style={{ fontSize: 16 }} />
+          </button>
+        )}
         <button
           className={classes.iconbtn}
           title="Export / copy"

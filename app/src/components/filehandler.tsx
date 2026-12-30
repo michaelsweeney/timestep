@@ -1,31 +1,10 @@
 import React, { useState } from 'react';
-import { Button } from '@material-ui/core';
-import { makeStyles } from '@material-ui/core/styles';
+import { MenuItem } from '@material-ui/core';
 import { connect } from 'src/store';
 
-const useStyles = makeStyles(
-  {
-    root: {
-      display: 'inline-block',
-      boxSizing: 'border-box'
-    },
-    button: {
-      width: 115,
-      whiteSpace: 'nowrap',
-      transition: 'background-color 500ms'
-    },
-    buttonactive: {
-      width: 115,
-      whiteSpace: 'nowrap',
-      transition: 'background-color 500ms'
-    }
-  },
-  { name: 'file-handler' }
-);
-
 const FileHandler = props => {
-  const classes = useStyles();
-
+  // closeMenu + forwardedRef + what Menu hands its items (focus, tab index)
+  const { actions, closeMenu, forwardedRef, ...item } = props;
   const [isActive, setIsActive] = useState('inactive');
 
   const handleFileChange = f => {
@@ -124,28 +103,27 @@ const FileHandler = props => {
     loadFiles(files);
   };
   return (
-    <div className={classes.root}>
-      <span
-        variant="contained"
-        color="primary"
-        className={isActive == 'active' ? classes.buttonactive : classes.button}
-        onClick={openDialog}
-        onDragEnter={handleDragEnter}
-        onDrop={handleDrop}
-        onDragOver={handleDragOver}
-        onDragLeave={handleDragLeave}
-      >
-        Load Files
-      </span>
-    </div>
+    <MenuItem
+      {...item}
+      ref={forwardedRef}
+      disableRipple={true}
+      selected={isActive == 'active'}
+      onClick={() => {
+        closeMenu();
+        openDialog();
+      }}
+      onDragEnter={handleDragEnter}
+      onDrop={handleDrop}
+      onDragOver={handleDragOver}
+      onDragLeave={handleDragLeave}
+    >
+      Load files
+    </MenuItem>
   );
 };
 
-const mappedState = state => {
-  return {
-    // files: state.session.files,
-    // units: state.session.units
-  };
-};
+const ConnectedFileHandler = connect(() => ({}))(FileHandler);
 
-export default connect(mappedState)(FileHandler);
+export default React.forwardRef<any, any>((props, ref) => (
+  <ConnectedFileHandler {...props} forwardedRef={ref} />
+));
