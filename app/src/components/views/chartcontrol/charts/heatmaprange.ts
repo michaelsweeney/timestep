@@ -84,3 +84,22 @@ export function heatmapXConfig(series: DayRow[]): HeatmapXConfig {
 
   return { numDays, column, ticks };
 }
+
+// The part of the day each row covers, in hours. EnergyPlus stamps a row with
+// the end of its interval, so it starts where the day's previous row ended, and
+// at most an hour earlier.
+export function heatmapSpans<T extends DayRow & { hour: number; minute: number }>(
+  series: T[]
+): Map<T, [number, number]> {
+  const spans = new Map<T, [number, number]>();
+  let day: number | null = null;
+  let previousEnd = 0;
+  series.forEach(d => {
+    if (dayKey(d) !== day) previousEnd = 0;
+    day = dayKey(d);
+    const end = d.hour + (d.minute || 0) / 60;
+    spans.set(d, [Math.max(previousEnd, end - 1), end]);
+    previousEnd = end;
+  });
+  return spans;
+}

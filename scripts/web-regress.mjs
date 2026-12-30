@@ -39,7 +39,8 @@ async function writeFixture(file, { sizing = true } = {}) {
       (2,1,'Sum','Facility','Zone',NULL,'${HEATING}','Hourly','','J'),
       (3,1,'Sum','Facility','Zone',NULL,'${ZERO}','Hourly','','J'),
       (4,0,'Avg','System','HVAC','${COIL}','Cooling Coil Total Cooling Rate','Hourly','','W'),
-      (5,1,'Sum','Facility','Zone',NULL,'${COOLING}','Daily','','J');`);
+      (5,1,'Sum','Facility','Zone',NULL,'${COOLING}','Daily','','J'),
+      (6,0,'Avg','System','Zone','PEAK','Half Past Ten','Zone Timestep','','C');`);
   const values = {
     1: (doy, h) => 1e9 * (0.2 + 0.8 * Math.sin((doy / 365) * Math.PI) ** 2) * (h > 6 && h < 20 ? 1 : 0.3),
     2: (doy, h) => 6e8 * Math.cos((doy / 365) * Math.PI) ** 2 * (h < 9 ? 1 : 0.5),
@@ -65,6 +66,13 @@ async function writeFixture(file, { sizing = true } = {}) {
     day(0, new Date(2017, 7, 21), 'SummerDesignDay', 2, 1);
   }
   for (let i = 0; i < 365; i++) day(2017, new Date(2017, 0, 1 + i), 'Monday', 3, i + 1);
+  // a week of 10-minute rows, all 0 but the one that ends at 10:30
+  for (let d = 1; d <= 7; d++)
+    for (let end = 10; end <= 1440; end += 10) {
+      time.run([++t, 2017, 3, d, Math.floor(end / 60), 10, -1, 59 + d, 'Monday', 3]);
+      db.run('UPDATE Time SET Minute = ? WHERE TimeIndex = ?', [end % 60, t]);
+      data.run([t, 6, end === 630 ? 1 : 0]);
+    }
   db.run('COMMIT');
   fs.writeFileSync(file, Buffer.from(db.export()));
 }
@@ -424,6 +432,42 @@ const CASES = {
     const close = await d.page.getByTitle('Close pane').first().boundingBox();
     const moved = await d.page.getByRole('separator').boundingBox();
     assert(close.x + close.width <= moved.x, 'the close button is past the divider');
+  },
+
+  'heatmap: 10-minute values sit at their own time': async d => {
+    await d.interval('Zone Timestep');
+    await d.chart('Heatmap');
+    await d.settled();
+    await d.pick('PEAK');
+    const bright = await d.page.evaluate(() => {
+      const c = document.querySelector('.canvas-svg-container canvas');
+      const px = c.getContext('2d').getImageData(c.width >> 1, 0, 1, c.height).data;
+      const rows = [...Array(c.height).keys()].filter(y => px[4 * y] > 200);
+      return rows.map(y => ((y + 0.5) / c.height) * 24);
+    });
+    assert(bright.length > 0, 'the peak is not drawn');
+    assert(bright.every(h => h > 10.25 && h < 10.6), `the 10:20 to 10:30 peak is drawn at ${bright.map(h => h.toFixed(2))}`);
+    const box = await d.page.locator('.hover-rect').boundingBox();
+    await d.page.mouse.move(box.x + box.width / 2, box.y + (box.height * 10.42) / 24);
+    await d.page.waitForTimeout(150);
+    const tip = await d.page.locator('.tooltip').first().innerText();
+    assert(/10:30/.test(tip), `hover at 10:25 reads ${tip}`);
+  },
+
+  'heatmap: colors stay on the scale in a narrow pane': async d => {
+    await d.page.setViewportSize({ width: 744, height: 1000 });
+    await d.chart('Heatmap');
+    await d.pick(COOLING);
+    await d.page.getByRole('button', { name: /split chart/i }).click();
+    await d.settled();
+    const mixed = await d.page.evaluate(() => {
+      const c = document.querySelector('.canvas-svg-container canvas');
+      const px = c.getContext('2d').getImageData(0, 0, c.width, c.height).data;
+      let n = 0;
+      for (let i = 3; i < px.length; i += 4) if (px[i] !== 255) n++;
+      return n / (px.length / 4);
+    });
+    assert(mixed < 0.02, `${(mixed * 100).toFixed(0)}% of the heatmap is see-through`);
   },
 
   'slow load: changing Heatmap to Histogram meanwhile still draws it': async d => {

@@ -7,7 +7,7 @@ import colorscale from '../colorscaleindex';
 import { formatDate, formatDomain } from 'src/format';
 import { D3Container } from './d3container';
 import { heatmapdims } from './chartdimensions';
-import { heatmapXConfig } from './heatmaprange';
+import { heatmapSpans, heatmapXConfig } from './heatmaprange';
 import { fitText, thinLabels } from './labels';
 import { NoSelectionContainer } from './noselectioncontainer';
 import { getSeriesKeys } from 'src/sql';
@@ -88,7 +88,7 @@ const HeatmapCanvas = props => {
     const { numDays, column, ticks: xticks } = heatmapXConfig(series);
 
     const rectwidth = plotwidth / numDays;
-    const rectheight = plotheight / 23;
+    const spans = heatmapSpans<any>(series);
 
     const xScale = scaleLinear()
       .domain([0, numDays])
@@ -175,15 +175,16 @@ const HeatmapCanvas = props => {
       context.clearRect(0, 0, plotwidth, plotheight);
 
       series.forEach(d => {
-        let x = xScale(column(d));
-        let y = yScale(d.hour) - rectheight;
-        let w = rectwidth;
-        let h = rectheight;
+        // whole pixels: a part-covered one mixes with the background, and then
+        // its color is not on the scale
+        const [start, end] = spans.get(d)!;
+        const left = Math.floor(xScale(column(d)));
+        const right = Math.ceil(xScale(column(d) + 1));
+        const top = Math.round(yScale(start));
+        const bottom = Math.max(Math.round(yScale(end)), top + 1);
 
         context.fillStyle = colorFunc(colorScale(d[valkey]));
-        context.beginPath();
-        context.rect(x, y, w, h);
-        context.fill();
+        context.fillRect(left, top, right - left, bottom - top);
       });
 
       /* AXES */
@@ -309,8 +310,9 @@ const HeatmapCanvas = props => {
       function getClosestPoint(point, array) {
         let distances = [];
         array.forEach((d, i) => {
-          let x = xScale(column(d));
-          let y = yScale(d.hour) - rectheight;
+          const [start, end] = spans.get(d)!;
+          let x = xScale(column(d) + 0.5);
+          let y = yScale((start + end) / 2);
           let dist = distanceBetween(point, [x, y]);
           distances.push(dist);
         });
@@ -328,9 +330,9 @@ const HeatmapCanvas = props => {
           .style('opacity', 1);
         cellHighlight
           .attr('x', x)
-          .attr('y', yScale(d.hour) - rectheight)
+          .attr('y', yScale(spans.get(d)![0]))
           .attr('width', rectwidth)
-          .attr('height', rectheight)
+          .attr('height', yScale(spans.get(d)![1]) - yScale(spans.get(d)![0]))
           .style('opacity', 1);
       }
 
