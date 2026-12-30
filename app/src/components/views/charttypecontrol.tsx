@@ -59,7 +59,9 @@ const ChartTypeControl = props => {
   const [forcedTab, setForcedTab] = useState<string | null>(null);
 
   useEffect(() => {
+    let outdated = false;
     getAllSeries(files).then(ar => {
+      if (outdated) return;
       let parsed = getSeriesLookupObj({
         array: ar,
         units: units,
@@ -77,6 +79,9 @@ const ChartTypeControl = props => {
       });
       props.actions.setIntervalCounts(counts);
     });
+    return () => {
+      outdated = true;
+    };
   }, [files, units, timestepType]);
 
   const propobj = {

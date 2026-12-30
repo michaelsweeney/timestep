@@ -21,11 +21,7 @@ import { token } from './themetokens';
 
 const ScatterCanvas = props => {
   const container = useRef(null);
-  const [isZoomed, setIsZoomed] = useState(false);
-  const [zoomDomain, setZoomDomain] = useState({
-    x: [],
-    y: []
-  });
+  const [zoomDomain, setZoomDomain] = useState(null); // { x, y } when zoomed
 
   const {
     files,
@@ -61,6 +57,12 @@ const ScatterCanvas = props => {
   );
 
   const plot_title = '';
+
+  // a zoom is in the units of the series it was drawn on
+  useEffect(() => {
+    setZoomDomain(null);
+  }, [units, xseries, yseries]);
+
   useEffect(() => {
     createChart();
   }, [
@@ -77,7 +79,8 @@ const ScatterCanvas = props => {
     zminrange,
     zmaxrange,
     width,
-    height
+    height,
+    zoomDomain
   ]);
 
   const createColorScale = () => {
@@ -107,7 +110,7 @@ const ScatterCanvas = props => {
     const yScale = scaleLinear().range([plotheight, 0]);
 
     /* SCALES */
-    if (!isZoomed) {
+    if (!zoomDomain) {
       xScale.domain([xminrange, xmaxrange]);
       yScale.domain([yminrange, ymaxrange]);
     } else {
@@ -558,27 +561,13 @@ const ScatterCanvas = props => {
         let s = event.selection;
         if (!s) {
           if (!idleTimeout) return (idleTimeout = setTimeout(idled, idleDelay));
-          xScale.domain([xminrange, xmaxrange]);
-          yScale.domain([yminrange, ymaxrange]);
-          setIsZoomed(false);
+          setZoomDomain(null);
         } else {
           let xzoom = [s[0][0], s[1][0]].map(xScale.invert, xScale);
           let yzoom = [s[1][1], s[0][1]].map(yScale.invert, yScale);
-          xScale.domain(xzoom);
-          yScale.domain(yzoom);
-          setIsZoomed(true);
-          setZoomDomain({
-            x: xzoom,
-            y: yzoom
-          });
           plotg.select('.brush').call(brushFunc.move, null);
+          setZoomDomain({ x: xzoom, y: yzoom });
         }
-        zoom();
-      }
-      function zoom() {
-        xaxisg.call(xAxis);
-        yaxisg.call(yAxis);
-        drawPoints(context, dataArr);
       }
     }
   };

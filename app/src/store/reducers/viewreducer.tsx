@@ -16,6 +16,68 @@ const initialState = {
   }
 };
 
+// Fit a pane's selection to a new set of picker options (label -> key): relabel
+// what is still on offer (SI/IP changes the labels) and drop what is not (the
+// new interval may not report it), together with its loaded data. The selection
+// is one key, a list of keys, or scatter's { X, Y, Z }.
+function fitSelection(view, options) {
+  const labels = new Map(Object.entries(options).map(([l, key]) => [key, l]));
+  const { selectedSeries: selected, loadedObj } = view;
+
+  if (Array.isArray(selected)) {
+    if (selected.length === 0) return view;
+    const kept = selected.filter(key => labels.has(key));
+    return {
+      ...view,
+      selectedSeries: kept,
+      selectedSeriesLabel: kept.map(key => labels.get(key)),
+      loadedObj: keepSlots(loadedObj, slot => labels.has(slot))
+    };
+  }
+  if (selected && typeof selected === 'object') {
+    const fit = pick =>
+      Object.fromEntries(
+        Object.entries(selected).map(([axis, key]) => [
+          axis,
+          labels.has(key) ? pick(key) : null
+        ])
+      );
+    return {
+      ...view,
+      selectedSeries: fit(key => key),
+      selectedSeriesLabel: fit(key => labels.get(key)),
+      loadedObj: keepSlots(loadedObj, axis => labels.has(selected[axis]))
+    };
+  }
+  if (labels.has(selected)) {
+    return { ...view, selectedSeriesLabel: labels.get(selected) };
+  }
+  return {
+    ...view,
+    selectedSeries: [],
+    selectedSeriesLabel: null,
+    loadedObj: {}
+  };
+}
+
+// Returns the same object when nothing goes, so charts keyed on it don't redraw.
+function keepSlots(loadedObj, keep) {
+  const slots = Object.keys(loadedObj);
+  const kept = slots.filter(keep);
+  return kept.length === slots.length
+    ? loadedObj
+    : Object.fromEntries(kept.map(slot => [slot, loadedObj[slot]]));
+}
+
+// A series can finish loading after it was deselected or replaced.
+function isStillSelected({ selectedSeries: selected }, slot, series) {
+  if (Array.isArray(selected)) return selected.includes(slot);
+  if (selected && typeof selected === 'object') {
+    return series.length === 0 || selected[slot] === series[0].key;
+  }
+  return selected === slot;
+}
+
 export default function viewReducer(state = initialState, action) {
   switch (action.type) {
     case 'ADD_VIEW': {
@@ -123,7 +185,7 @@ export default function viewReducer(state = initialState, action) {
       return {
         ...state,
         [action.viewID]: {
-          ...state[action.viewID],
+          ...fitSelection(state[action.viewID], action.payload),
           seriesOptions: action.payload
         }
       };
@@ -170,6 +232,9 @@ export default function viewReducer(state = initialState, action) {
       };
     }
     case 'ADD_TO_LOADED_ARRAY': {
+      if (!isStillSelected(state[action.viewID], action.key, action.payload)) {
+        return state;
+      }
       const q = { ...state[action.viewID].loadedObj };
       q[action.key] = action.payload;
       return {
@@ -182,6 +247,10 @@ export default function viewReducer(state = initialState, action) {
     }
 
     case 'CHANGE_LOADED_ARRAY': {
+      const [slot] = Object.keys(action.payload);
+      if (slot && !isStillSelected(state[action.viewID], slot, [])) {
+        return state;
+      }
       return {
         ...state,
         [action.viewID]: {

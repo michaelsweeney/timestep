@@ -139,20 +139,22 @@ const MultilineControl = props => {
   // config handlers
 
   useEffect(() => {
-    let config = [];
     let { name } = getSeriesKeys(units, files);
-    seriesData.forEach((d, i) => {
-      config.push({
-        name: d[0][name],
-        key: d[0].key,
-        color: colorscale[colorScheme][i],
-        yaxis: 'Y1',
-        visible: true,
-        highlighted: false
-      });
-    });
-    setSeriesConfig(config);
-  }, [loadedObj, colorScheme]);
+    setSeriesConfig(previous =>
+      seriesData.map((d, i) => {
+        const { yaxis = 'Y1', visible = true } =
+          previous.find(c => c.key === d[0].key) || {};
+        return {
+          name: d[0][name],
+          key: d[0].key,
+          color: colorscale[colorScheme][i],
+          yaxis,
+          visible,
+          highlighted: false
+        };
+      })
+    );
+  }, [loadedObj, colorScheme, units]);
 
   const handleYAxisChange = e => {
     let arraynum = e;
@@ -175,7 +177,11 @@ const MultilineControl = props => {
   };
 
   const handleRemoveSeries = e => {
-    props.actions.removeFromLoadedArray(e, viewID);
+    const kept = selectedSeries.filter(key => key !== e);
+    const labels = selectedSeriesLabel.filter(
+      (_, i) => selectedSeries[i] !== e
+    );
+    seriesLoad(kept, selectedSeries, labels, viewID);
   };
 
   // chart ui changes. Linked panes share one x-domain through the linked slice

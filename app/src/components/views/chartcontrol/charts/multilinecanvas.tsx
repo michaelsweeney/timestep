@@ -109,7 +109,7 @@ const MultilineCanvas = props => {
     // lines at the new x-domain) when a brush/zoom changes it. seriesArray is
     // memoized upstream so unrelated re-renders (e.g. a linked hover) don't
     // retrigger this and wipe the live cursor.
-  }, [seriesArray, seriesConfig, width, height, zoomDomain]);
+  }, [seriesArray, seriesConfig, units, width, height, zoomDomain]);
 
   // Honor a hover coming from another linked pane: draw this pane's crosshair at
   // the shared time with no local mouse event. Skipped when this pane is the
@@ -353,13 +353,9 @@ const MultilineCanvas = props => {
         canvascontext.clearRect(0, 0, plotwidth, plotheight);
 
         seriesArray.forEach((d, i) => {
-          let lineFunc;
-          if (seriesConfig[i].yaxis == 'Y1' && seriesConfig[i].visible) {
-            lineFunc = lineY1Canvas;
-          }
-          if (seriesConfig[i].yaxis == 'Y2' && seriesConfig[i].visible) {
-            lineFunc = lineY2Canvas;
-          }
+          if (!seriesConfig[i].visible) return;
+          const lineFunc =
+            seriesConfig[i].yaxis == 'Y2' ? lineY2Canvas : lineY1Canvas;
 
           canvascontext.beginPath();
           const runs = splitByEnvironment(d);
@@ -534,7 +530,7 @@ const MultilineCanvas = props => {
 
         let pointarray = [];
         hoverSeries.forEach((d, i) => {
-          if (!d || d.length === 0) {
+          if (!d || d.length === 0 || !seriesConfig[i].visible) {
             select(markers.nodes()[i]).style('opacity', 0);
             return;
           }
@@ -553,7 +549,7 @@ const MultilineCanvas = props => {
             : b;
 
           let marker = select(markers.nodes()[i]);
-          pointarray.push(point);
+          pointarray.push({ ...point, color: seriesConfig[i].color });
           marker
             .attr('cx', () => xScale(point.time))
             .attr('cy', () => {
@@ -613,7 +609,7 @@ const MultilineCanvas = props => {
       margin-left: 5px;
       ">${formatDate(pointarray[0].time)}</div>
       ${pointarray
-        .map((d, i) => {
+        .map(d => {
           return `
         <div
         style="
@@ -623,7 +619,7 @@ const MultilineCanvas = props => {
         ">
           <div class='tooltip-rect' style=
           "
-          background-color: ${seriesConfig[i].color};
+          background-color: ${d.color};
           display: inline-block;
           width: 20px;
           height: 20px;

@@ -2,6 +2,7 @@ import React, { useRef } from 'react';
 import { makeStyles, Theme, createStyles } from '@material-ui/core/styles';
 import { formatTabular } from 'src/format';
 import { getSeriesKeys } from 'src/sql';
+import { NoSelectionContainer } from './noselectioncontainer';
 
 import {
   Table,
@@ -51,6 +52,10 @@ const Statistics = props => {
       stdev: deviation(darray)
     });
   });
+
+  if (seriesArray.length === 0) {
+    return <NoSelectionContainer plotdims={plotDims} />;
+  }
 
   return (
     <div

@@ -21,13 +21,10 @@ function formatInt(n) {
 }
 
 function formatFunc(n) {
-  if (!isFinite(+n)) {
-    return 0;
+  if (!isFinite(+n) || n == 0) {
+    return () => '0';
   }
-
-  if (n == 0) {
-    return 0;
-  }
+  n = Math.abs(n);
 
   if (n < 0.001) {
     return format('.1e');

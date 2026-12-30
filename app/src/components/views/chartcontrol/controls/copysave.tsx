@@ -7,13 +7,18 @@ import AssignmentIcon from '@material-ui/icons/Assignment';
 import SaveAltIcon from '@material-ui/icons/SaveAlt';
 import { makeStyles } from '@material-ui/core/styles';
 import { Button, Tooltip } from '@material-ui/core';
-import { store } from 'src/store';
+import { connect, store } from 'src/store';
 
 const useStyles = makeStyles(
   {
     root: {
       paddingLeft: 20,
       paddingRight: 20
+    },
+    hint: {
+      marginLeft: 12,
+      fontSize: 14,
+      color: 'var(--ink-dim)'
     }
   },
   {
@@ -24,7 +29,7 @@ const useStyles = makeStyles(
 const CopySave = props => {
   const classes = useStyles();
 
-  const { viewID, arraytype } = props;
+  const { viewID, arraytype, hasData } = props;
 
   const pullState = store => {
     const stateCopy = store.getState();
@@ -154,26 +159,45 @@ const CopySave = props => {
         disableTouchListener
         title="Copy to Clipboard"
       >
-        <Button
-          variant="outlined"
-          color="primary"
-          onClick={handleCopy}
-          disableRipple={true}
-        >
-          <AssignmentIcon />
-        </Button>
+        <span>
+          <Button
+            variant="outlined"
+            color="primary"
+            onClick={handleCopy}
+            disableRipple={true}
+            disabled={!hasData}
+            data-export=""
+          >
+            <AssignmentIcon />
+          </Button>
+        </span>
       </Tooltip>
       <Tooltip disableFocusListener disableTouchListener title="Save to CSV">
-        <Button
-          variant="outlined"
-          color="primary"
-          onClick={handleSave}
-          disableRipple={true}
-        >
-          <SaveAltIcon />
-        </Button>
+        <span>
+          <Button
+            variant="outlined"
+            color="primary"
+            onClick={handleSave}
+            disableRipple={true}
+            disabled={!hasData}
+            data-export=""
+          >
+            <SaveAltIcon />
+          </Button>
+        </span>
       </Tooltip>
+      {!hasData && (
+        <span className={classes.hint}>Select a series to export it.</span>
+      )}
     </div>
   );
 };
-export { CopySave };
+
+const mapStateToProps = (state, { viewID }) => ({
+  hasData: Object.values(state.views[viewID].loadedObj).some(
+    (series: any[]) => series.length > 0
+  )
+});
+
+const ConnectedCopySave = connect(mapStateToProps)(CopySave);
+export { ConnectedCopySave as CopySave };
